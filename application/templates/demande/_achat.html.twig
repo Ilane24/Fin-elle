@@ -1,0 +1,38 @@
+{% set debut = d.debutAchat|date('U') %}
+{% set fin = (d.dateAchat ?? date())|date('U') %}
+{% set pourcentage = min(100, max(0, (fin - debut) / (constant('App\\Entity\\Demande::DELAI_ACHAT_HEURES') * 36))) %}
+<div class="card sans-survol">
+    <div class="card-head">
+        <h2>Traitement de l'achat · Facilities</h2>
+        {% if d.dateAchat %}
+            <span class="badge {{ d.estEnRetard ? 'b-danger' : 'b-success' }}">{{ d.estEnRetard ? 'Effectué hors délai' : 'Effectué dans les délais' }}</span>
+        {% else %}
+            <span class="badge {{ d.estEnRetard ? 'b-danger' : 'b-info' }}">{{ d.estEnRetard ? 'Délai dépassé' : 'À effectuer sous 72 h' }}</span>
+        {% endif %}
+    </div>
+    <div class="delai"><span class="{{ d.dateAchat ? 'fait' : (d.estEnRetard ? 'retard' : (pourcentage > 66 ? 'alerte')) }}" style="width: {{ pourcentage|round(1) }}%"></span></div>
+    <div class="kv">
+        <div><span>{{ d.estMenue ? 'Fiche de menues dépenses signée le' : 'Bon de commande délivré le' }}</span><b>{{ d.debutAchat|date('d/m/Y à H:i') }}</b></div>
+        <div><span>Échéance (72 h)</span><b>{{ d.echeanceAchat|date('d/m/Y à H:i') }}</b></div>
+        {% if d.dateAchat %}
+            <div><span>Achat effectué le</span><b>{{ d.dateAchat|date('d/m/Y à H:i') }}{{ visas.achat is defined ? ' · ' ~ visas.achat.signataire.nomComplet }}</b></div>
+            <div><span>Fournisseur · montant</span><b>{{ d.achatFournisseur }} · {{ d.achatMontant|fcfa }}</b></div>
+            <div><span>Facture</span><b><a href="{{ path('demande_fichier', {id: d.id, nom: d.achatFacture}) }}" target="_blank">Voir la facture</a></b></div>
+            {% if d.achatCommentaire %}<div><span>Commentaire</span><b>{{ d.achatCommentaire }}</b></div>{% endif %}
+        {% endif %}
+    </div>
+
+    {% if acteur and d.statut in ['md_achat', 'bc_achat'] %}
+        <form method="post" enctype="multipart/form-data" action="{{ path('demande_action', {id: d.id, action: 'confirmer-achat'}) }}" class="level-form" style="margin-top:16px">
+            <input type="hidden" name="_token" value="{{ jeton }}">
+            <h3>Confirmer l'achat effectué *</h3>
+            <div class="grille-2">
+                <div class="champ"><label for="achatFournisseur">Fournisseur *</label><input class="input" id="achatFournisseur" name="fournisseur" value="{{ d.bcFournisseur ?? (d.proformas[d.indexMoinsDisante].fournisseur ?? '') }}" required></div>
+                <div class="champ"><label for="achatMontant">Montant payé (FCFA) *</label><input class="input" id="achatMontant" name="montant" inputmode="numeric" data-montant value="{{ (d.bcTotal ?? d.montant)|number_format(0, ',', ' ') }}" required></div>
+                <div class="champ"><label for="facture">Facture ou reçu *</label><input class="input" type="file" id="facture" name="facture" accept=".pdf,.jpg,.jpeg,.png" required></div>
+                <div class="champ"><label for="commentaire">Commentaire</label><input class="input" id="commentaire" name="commentaire" placeholder="Facultatif"></div>
+            </div>
+            <div><button class="btn btn-success">Confirmer l'achat (signature apposée)</button></div>
+        </form>
+    {% endif %}
+</div>

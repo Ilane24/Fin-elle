@@ -1,0 +1,139 @@
+{% import 'demande/_macros.html.twig' as m %}
+{% set saisieCompta = acteur and d.statut == 'md_compta' %}
+<div class="fiche">
+    <div class="fiche-head">
+        <span class="fiche-code">Version 01</span>
+        <span class="fiche-title">Fiche de menues dépenses</span>
+        <span class="ref">{{ d.reference }}</span>
+    </div>
+    <div class="fiche-cell full">
+        <span>Référence de la demande N° <i>(renseignée par la Comptabilité, numéro d'ordre suivant la chronologie des dépenses)</i></span>
+        <b>{{ d.comptaNumero ?: '—' }}</b>
+    </div>
+
+    <div class="fiche-section">1. Identification de la demande <i>(à renseigner par le demandeur)</i></div>
+    <div class="fiche-grid">
+        <div class="fiche-cell"><span>Département</span><b>{{ d.demandeur.departement }}</b></div>
+        <div class="fiche-cell"><span>Date</span><b>{{ d.creeLe|date('d/m/Y') }}</b></div>
+        <div class="fiche-cell"><span>Auteur</span><b>{{ d.demandeur.nomComplet }}</b></div>
+        <div class="fiche-cell"><span>Numéro de compte de dépenses</span><b>{{ d.numeroCompteMd ?: '—' }}</b></div>
+        <div class="fiche-cell"><span>Montant <i>(validé par le CFO sur la FED)</i></span><b>{{ d.montant|fcfa }}</b></div>
+        <div class="fiche-cell"><span>Objet</span><b>{{ d.objet }}</b></div>
+    </div>
+    <div class="fiche-signs single">
+        <div class="fiche-sign">
+            <h3>Signature du demandeur</h3>
+            {{ m.signature(visas.demandeur ?? null, 'Non signée', integrite.demandeur ?? false) }}
+        </div>
+    </div>
+
+    <div class="fiche-section">2. Validation de la hiérarchie</div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th></th><th>Nom et Prénoms</th><th>Date</th><th>Signature</th></tr></thead>
+            <tbody>
+            {% for ligne in [['md_raf', 'Responsable Achats et Moyens Généraux', responsables.raf], ['md_dc', 'Direction Centrale', responsables.cfo], ['md_dg', 'Direction Générale', responsables.dg]] %}
+                {% set visa = visas[ligne[0]] ?? null %}
+                <tr>
+                    <td><b>{{ ligne[1] }}</b></td>
+                    <td>{{ visa ? visa.signataire.nomComplet|upper : (ligne[2] ? ligne[2].nomComplet|upper : '—') }}</td>
+                    <td>{{ visa ? visa.signeLe|date('d/m/Y H:i') }}</td>
+                    <td>
+                        {% if visa %}
+                            {% set image = image_signature(visa.signataire) %}
+                            {% if image %}<img class="sig-mini" src="{{ image }}" alt="Signature de {{ visa.signataire.nomComplet }}">{% endif %}
+                            <span class="verrou {{ integrite[ligne[0]] ? '' : 'casse' }}">{{ integrite[ligne[0]] ? 'Signé et verrouillé' : 'Modifié après signature !' }}</span>
+                        {% elseif ligne[0] == 'md_dg' and not d.exigeSignatureDg %}
+                            <span class="muted">Non requise (&lt; 150 001 FCFA)</span>
+                        {% elseif d.statut == ligne[0] %}
+                            <span class="badge b-warning">En attente</span>
+                        {% else %}
+                            <span class="muted">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if acteur and d.statut in ['md_raf', 'md_dc', 'md_dg'] %}
+        <div class="level-form marge">
+            <h3>Votre validation *</h3>
+            <form method="post" action="{{ path('demande_action', {id: d.id, action: 'signer-menue'}) }}">
+                <input type="hidden" name="_token" value="{{ jeton }}">
+                <button class="btn btn-success">Signer et valider</button>
+                <span class="aide">Votre signature enregistrée est apposée dans le tableau ci-dessus.</span>
+            </form>
+            {{ m.motif(d, 'rejeter', 'Rejeter et notifier le demandeur', 'Rejeter', 'Ex. Dépense non prévue au budget de ce mois.') }}
+        </div>
+    {% endif %}
+    <p class="fiche-note">La copie de cette fiche doit être jointe au bordereau de retrait et archivée à la caisse.</p>
+
+    <div class="fiche-section">3. Évolution budgétaire</div>
+    <div class="fiche-grid">
+        {% if saisieCompta %}
+            <div class="fiche-cell">
+                <label for="budgetPrevisionnel">Budget prévisionnel mensuel (FCFA) *</label>
+                <input class="input" id="budgetPrevisionnel" name="budgetPrevisionnel" form="formulaireCompta" inputmode="numeric" data-montant required>
+            </div>
+            <div class="fiche-cell">
+                <label for="realisationMensuelle">Réalisation mensuelle (FCFA) *</label>
+                <input class="input" id="realisationMensuelle" name="realisationMensuelle" form="formulaireCompta" inputmode="numeric" data-montant required>
+            </div>
+        {% else %}
+            <div class="fiche-cell"><span>Budget prévisionnel mensuel</span><b>{{ d.budgetPrevisionnel|fcfa }}</b></div>
+            <div class="fiche-cell"><span>Réalisation mensuelle</span><b>{{ d.realisationMensuelle|fcfa }}</b></div>
+        {% endif %}
+    </div>
+
+    <div class="fiche-section">4. Justificatif(s) de la dépense</div>
+    <div class="fiche-grid">
+        {% if saisieCompta %}
+            <div class="fiche-cell">
+                <label for="imputation">Imputation budgétaire *</label>
+                <input class="input" id="imputation" name="imputation" form="formulaireCompta" placeholder="Ex. 6155 – Entretien et réparations" required>
+            </div>
+            <div class="fiche-cell">
+                <label for="designation">Désignation du type d'opération / Libellé *</label>
+                <input class="input" id="designation" name="designation" form="formulaireCompta" value="{{ d.objet }}" required>
+            </div>
+            <div class="fiche-cell full">
+                <span>Pièce(s) justificative(s)</span>
+                <b>
+                    {% if d.achatFacture %}<a href="{{ path('demande_fichier', {id: d.id, nom: d.achatFacture}) }}" target="_blank">Facture déposée par Facilities</a>{% endif %}
+                </b>
+                <label for="pieces">Ajouter d'autres factures ou reçus (facultatif)</label>
+                <input class="input" type="file" id="pieces" name="pieces[]" form="formulaireCompta" accept=".pdf,.jpg,.jpeg,.png" multiple>
+            </div>
+        {% else %}
+            <div class="fiche-cell"><span>Imputation budgétaire</span><b>{{ d.imputation ?: '—' }}</b></div>
+            <div class="fiche-cell"><span>Désignation du type d'opération / Libellé</span><b>{{ d.designation ?: '—' }}</b></div>
+            <div class="fiche-cell full">
+                <span>Pièce(s) justificative(s)</span>
+                <b>
+                    {% for piece in [d.achatFacture]|merge(d.piecesJustificatives)|filter(p => p) %}
+                        <a href="{{ path('demande_fichier', {id: d.id, nom: piece}) }}" target="_blank">Pièce {{ loop.index }}</a>{{ not loop.last ? ' · ' }}
+                    {% else %}—{% endfor %}
+                </b>
+            </div>
+        {% endif %}
+    </div>
+    <div class="fiche-signs single">
+        <div class="fiche-sign">
+            <h3>Visa Comptabilité</h3>
+            {% if saisieCompta %}
+                <div class="level-form">
+                    <div class="sign-box">Votre signature enregistrée sera apposée ici</div>
+                    <form method="post" id="formulaireCompta" enctype="multipart/form-data" action="{{ path('demande_action', {id: d.id, action: 'viser-compta'}) }}">
+                        <input type="hidden" name="_token" value="{{ jeton }}">
+                        <button class="btn btn-success">Viser et clôturer</button>
+                    </form>
+                    {{ m.motif(d, 'rejeter', 'Rejeter et notifier le demandeur', 'Rejeter', 'Ex. La facture ne correspond pas au montant validé.') }}
+                </div>
+            {% else %}
+                {{ m.signature(visas.compta ?? null, d.statut == 'md_compta' ? 'À viser par la Comptabilité' : '—', integrite.compta ?? false) }}
+            {% endif %}
+        </div>
+    </div>
+    <p class="fiche-note">Après décaissement des fonds, la fiche et les justificatifs de la dépense (factures, reçus) devront être transmis au service Comptabilité.</p>
+</div>

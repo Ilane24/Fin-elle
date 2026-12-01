@@ -1,0 +1,65 @@
+{% macro signature(visa, attente, integre) %}
+    {% if visa %}
+        {% set image = image_signature(visa.signataire) %}
+        <div class="sign-box">
+            {% if image %}<img src="{{ image }}" alt="Signature de {{ visa.signataire.nomComplet }}">{% else %}Signature illisible{% endif %}
+        </div>
+        <div class="sign-meta">{{ visa.signataire.nomComplet }} · {{ visa.signeLe|date('d/m/Y à H:i') }}{% if visa.reprise %} · signature reprise{% endif %}</div>
+        {% if integre %}
+            <div class="verrou" title="Empreinte SHA-256 : {{ visa.empreinte }}">Signé et verrouillé</div>
+        {% else %}
+            <div class="verrou casse" title="Empreinte SHA-256 : {{ visa.empreinte }}">Modifié après signature !</div>
+        {% endif %}
+    {% else %}
+        <div class="sign-box">{{ attente }}</div>
+        <div class="sign-meta">&nbsp;</div>
+    {% endif %}
+{% endmacro %}
+
+{% macro motif(d, action, bouton, titre, exemple) %}
+    <details class="refus-form">
+        <summary>{{ titre }}</summary>
+        <form method="post" action="{{ path('demande_action', {id: d.id, action: action}) }}" class="refus-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('action' ~ d.id) }}">
+            <label for="motif-{{ action }}" class="petit muted">Motif (obligatoire, transmis par notification) *</label>
+            <textarea class="input" id="motif-{{ action }}" name="motif" rows="3" minlength="10" required placeholder="{{ exemple }}"></textarea>
+            <div><button class="btn btn-danger btn-petit">{{ bouton }}</button></div>
+        </form>
+    </details>
+{% endmacro %}
+
+{% macro tableau(demandes, vide) %}
+    <div class="table-wrap">
+        <table id="tableDemandes">
+            <thead>
+            <tr>
+                <th>Référence</th>
+                <th>Objet</th>
+                <th>Demandeur</th>
+                <th>Type</th>
+                <th class="num">Montant</th>
+                <th>Statut</th>
+                <th>Date</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for d in demandes %}
+                <tr>
+                    <td><a href="{{ path('demande', {id: d.id}) }}" class="ref">{{ d.reference }}</a></td>
+                    <td><a href="{{ path('demande', {id: d.id}) }}">{{ d.objet }}</a></td>
+                    <td>{{ d.demandeur.nomComplet }}</td>
+                    <td>{{ d.typeLibelle }}</td>
+                    <td class="num">{{ d.montant|fcfa }}</td>
+                    <td>
+                        <span class="badge {{ d.statutClasse }}">{{ d.statutLibelle }}</span>
+                        {% if d.estFinale and d.statut in ['md_achat', 'bc_achat'] and d.estEnRetard %}<span class="badge b-danger">En retard</span>{% endif %}
+                    </td>
+                    <td>{{ d.creeLe|date('d/m/Y') }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="vide">{{ vide }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}

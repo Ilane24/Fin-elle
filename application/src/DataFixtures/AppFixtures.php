@@ -2,10 +2,16 @@
 
 namespace App\DataFixtures;
 
+use App\Entity\Demande;
 use App\Entity\Departement;
+use App\Entity\SignatureReference;
 use App\Entity\Utilisateur;
+use App\Repository\DemandeRepository;
+use App\Service\ChiffrementSignature;
+use App\Service\Circuit;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class AppFixtures extends Fixture
@@ -36,8 +42,15 @@ class AppFixtures extends Fixture
         ['eric.konan', 'Éric', 'Konan', 'Chargé de clientèle', 'COMMERCIAL', 'ROLE_DEMANDEUR', 'nadia.cisse', null],
     ];
 
-    public function __construct(private UserPasswordHasherInterface $hasher)
-    {
+    private const FACILITIES = ['serge.kouadio', 'fatou.diallo', 'koffi.nguessan'];
+
+    public function __construct(
+        private UserPasswordHasherInterface $hasher,
+        private ChiffrementSignature $chiffrement,
+        private Circuit $circuit,
+        private DemandeRepository $demandes,
+        #[Autowire('%kernel.project_dir%')] private string $dossierProjet,
+    ) {
     }
 
     public function load(ObjectManager $manager): void
@@ -63,10 +76,129 @@ class AppFixtures extends Fixture
             if ($compteMd) {
                 $utilisateur->ouvrirCompteMenuesDepenses($compteMd);
             }
+            $utilisateur->setFacilities(in_array($identifiant, self::FACILITIES, true));
             $manager->persist($utilisateur);
             $utilisateurs[$identifiant] = $utilisateur;
         }
 
         $manager->flush();
+
+        foreach ($utilisateurs as $utilisateur) {
+            $image = $this->signatureDeDemonstration($utilisateur->getNomComplet());
+            $manager->persist(new SignatureReference(
+                $utilisateur,
+                $this->chiffrement->chiffrer($image, $utilisateur),
+                $this->chiffrement->chiffrer('[]', $utilisateur),
+                1,
+            ));
+        }
+        $manager->flush();
+
+        $this->demandesDeDemonstration($utilisateurs);
+    }
+
+    private function demandesDeDemonstration(array $u): void
+    {
+        $fournitures = $this->fed($u['fatou.diallo'], Demande::MENUE, 'Achat de fournitures de bureau', [['Bureau Vallée CI', 85000], ['Librairie de France', 92500]]);
+        $this->circuit->validerN1($fournitures, $u['serge.kouadio']);
+        $this->circuit->validerRaf($fournitures, $u['carine.toro'], null);
+        $this->circuit->validerCfo($fournitures, $u['regis.kouame'], 0, 85000, null);
+        $facture = $this->factureDeDemonstration($fournitures);
+        $this->circuit->confirmerAchat($fournitures, $u['koffi.nguessan'], 'Bureau Vallée CI', 84200, $facture, 'Remise de 800 FCFA obtenue.');
+        $this->circuit->viserCompta($fournitures, $u['paul.yao'], [
+            'budgetPrevisionnel' => 500000,
+            'realisationMensuelle' => 215000,
+            'imputation' => '6041 – Fournitures de bureau',
+            'designation' => 'Achat de fournitures de bureau',
+            'pieces' => [],
+        ]);
+
+        $cameras = $this->fed($u['ibrahim.toure'], Demande::MENUE, 'Remplacement des caméras du parking', [['Ivoire Sécurité', 180000], ['SOTRA Équipements', 195000]], 'Deux caméras hors service depuis la semaine dernière.');
+        $this->circuit->validerN1($cameras, $u['serge.kouadio']);
+        $this->circuit->validerRaf($cameras, $u['carine.toro'], 'Prévoir la garantie constructeur.');
+        $this->circuit->validerCfo($cameras, $u['regis.kouame'], 0, 180000, null);
+
+        $climatiseurs = $this->fed($u['awa.ndiaye'], Demande::BON_COMMANDE, 'Climatiseurs pour la salle serveur', [['Froid Industriel CI', 1250000], ['Clim Services', 1190000], ['Prosuma Pro', 1320000]]);
+        $this->circuit->validerN1($climatiseurs, $u['serge.kouadio']);
+        $this->circuit->validerRaf($climatiseurs, $u['carine.toro'], null);
+        $this->circuit->validerCfo($climatiseurs, $u['regis.kouame'], 1, 1190000, 'Installation comprise dans le prix.');
+        $this->circuit->delivrerBonDeCommande($climatiseurs, $u['paul.yao'], [
+            'fournisseur' => 'Clim Services',
+            'adresse' => 'ABIDJAN, Zone 4',
+            'reference' => $climatiseurs->proformas[1]['reference'],
+            'telephone' => '+225 27 21 00 00 00',
+            'email' => 'contact@climservices.ci',
+            'lignes' => [['designation' => 'Climatiseur split 24 000 BTU', 'quantite' => 2, 'prixUnitaire' => 545000], ['designation' => 'Pose et mise en service', 'quantite' => 1, 'prixUnitaire' => 100000]],
+            'conditions' => 'à la livraison',
+        ]);
+        $climatiseurs->debutAchat = new \DateTimeImmutable('-80 hours');
+
+        $mobilier = $this->fed($u['fatou.diallo'], Demande::BON_COMMANDE, 'Mobilier de la salle de réunion', [['Prosuma Pro', 450000], ['Bureau Vallée CI', 470000]]);
+        $this->circuit->validerN1($mobilier, $u['serge.kouadio']);
+        $this->circuit->validerRaf($mobilier, $u['carine.toro'], null);
+
+        $this->fed($u['koffi.nguessan'], Demande::BON_COMMANDE, 'Rames de papier A4 (stock trimestriel)', [['Librairie de France', 320000], ['Bureau Vallée CI', 335000]]);
+
+        $flyers = $this->fed($u['eric.konan'], Demande::BON_COMMANDE, 'Impression de flyers commerciaux', [['Imprimerie Nationale', 60000]]);
+        $this->circuit->rejeter($flyers, $u['nadia.cisse'], 'Merci de joindre au moins deux pro-formas pour comparer les prix.');
+    }
+
+    private function fed(Utilisateur $demandeur, string $type, string $objet, array $offres, ?string $precisions = null): Demande
+    {
+        $demande = new Demande($this->demandes->prochaineReference(), $demandeur);
+        $demande->type = $type;
+        $demande->objet = $objet;
+        $demande->precisions = $precisions;
+        foreach ([0, 1, 2] as $i) {
+            [$fournisseur, $montant] = $offres[$i] ?? ['', 0];
+            $demande->proformas[] = [
+                'fournisseur' => $fournisseur,
+                'reference' => $fournisseur !== '' ? sprintf('%s-PF%d', $demande->reference, $i + 1) : '',
+                'montant' => $montant,
+            ];
+        }
+        $demande->montantEstime = $demande->proformas[$demande->indexMoinsDisante()]['montant'];
+        $demande->numeroCompteMd = $demande->estMenue() ? $demandeur->getNumeroCompteMd() : null;
+        $this->circuit->soumettre($demande, $demandeur);
+
+        return $demande;
+    }
+
+    private function factureDeDemonstration(Demande $demande): string
+    {
+        $dossier = $this->dossierProjet.'/var/fichiers';
+        if (!is_dir($dossier)) {
+            mkdir($dossier, 0775, true);
+        }
+        $nom = $demande->reference.'_facture_demo.png';
+        copy($this->dossierProjet.'/public/images/logo-finelle.png', $dossier.'/'.$nom);
+
+        return $nom;
+    }
+
+    private function signatureDeDemonstration(string $nom): string
+    {
+        $image = imagecreatetruecolor(480, 160);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        $encre = imagecolorallocate($image, 20, 40, 90);
+        imagesetthickness($image, 3);
+
+        mt_srand(crc32($nom));
+        $x = 30;
+        $y = 90;
+        while ($x < 440) {
+            $suivantX = $x + mt_rand(8, 22);
+            $suivantY = max(30, min(130, $y + mt_rand(-40, 40)));
+            imageline($image, $x, $y, $suivantX, $suivantY, $encre);
+            [$x, $y] = [$suivantX, $suivantY];
+        }
+        imageline($image, 40, 125, 420, 115, $encre);
+        mt_srand();
+
+        ob_start();
+        imagepng($image);
+
+        return 'data:image/png;base64,'.base64_encode(ob_get_clean());
     }
 }

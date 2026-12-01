@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+{% import 'demande/_macros.html.twig' as m %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <h1>{{ titre }}</h1>
+            <p class="muted">{{ description }}</p>
+        </div>
+        <div class="groupe-boutons">
+            <input type="search" class="input recherche" placeholder="Rechercher une référence, un objet…" data-filtre-tableau="#tableDemandes">
+            <a href="{{ path('demande_nouvelle') }}" class="btn btn-primary">Nouvelle demande</a>
+        </div>
+    </div>
+
+    {{ m.tableau(demandes, 'Aucune demande pour le moment.') }}
+{% endblock %}

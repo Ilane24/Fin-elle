@@ -14,13 +14,23 @@
     <aside class="sidebar">
         <a href="{{ path('accueil') }}" class="logo"><img src="{{ asset('images/logo-finelle.png') }}" alt="Fin'Elle – Filiale du Groupe Cofina"></a>
         <nav class="nav">
+            {% set route = app.current_route %}
             <span class="nav-label">Dépenses</span>
-            <a href="{{ path('accueil') }}" class="nav-item {{ app.current_route == 'accueil' ? 'active' }}">Tableau de bord</a>
+            <a href="{{ path('accueil') }}" class="nav-item {{ route == 'accueil' ? 'active' }}">Tableau de bord</a>
+            <a href="{{ path('demande_nouvelle') }}" class="nav-item {{ route == 'demande_nouvelle' ? 'active' }}">Nouvelle demande</a>
+            <a href="{{ path('demandes') }}" class="nav-item {{ route in ['demandes', 'demande', 'demande_corriger'] ? 'active' }}">Demandes</a>
+            <a href="{{ path('a_valider') }}" class="nav-item {{ route == 'a_valider' ? 'active' }}">À traiter</a>
+            {% if app.user.facilities %}
+                <a href="{{ path('achats') }}" class="nav-item {{ route == 'achats' ? 'active' }}">Achats à traiter</a>
+            {% endif %}
             <span class="nav-label">Mon compte</span>
-            <a href="{{ path('signature') }}" class="nav-item {{ app.current_route == 'signature' ? 'active' }}">Ma signature</a>
+            <a href="{{ path('notifications') }}" class="nav-item {{ route == 'notifications' ? 'active' }}">Notifications</a>
+            <a href="{{ path('signature') }}" class="nav-item {{ route == 'signature' ? 'active' }}">Ma signature</a>
             {% if is_granted('ROLE_ADMIN') %}
                 <span class="nav-label">Administration</span>
-                <a href="{{ path('utilisateurs') }}" class="nav-item {{ app.current_route == 'utilisateurs' ? 'active' }}">Utilisateurs</a>
+                <a href="{{ path('utilisateurs') }}" class="nav-item {{ route in ['utilisateurs', 'utilisateur_modifier'] ? 'active' }}">Utilisateurs</a>
+                <a href="{{ path('departements') }}" class="nav-item {{ route == 'departements' ? 'active' }}">Départements</a>
+                <a href="{{ path('journal') }}" class="nav-item {{ route == 'journal' ? 'active' }}">Journal d'audit</a>
             {% endif %}
         </nav>
         <div class="sidebar-foot">
@@ -38,6 +48,8 @@
     <div class="main">
         <header class="topbar">
             <span class="muted">Circuit des dépenses · Fin'Elle</span>
+            {% set nonLues = notifications_non_lues(app.user) %}
+            <a href="{{ path('notifications') }}" class="cloche" title="Notifications">Notifications{% if nonLues %}<span class="compteur">{{ nonLues }}</span>{% endif %}</a>
         </header>
 
         <main class="content">

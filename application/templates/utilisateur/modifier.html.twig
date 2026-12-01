@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ u.nomComplet }}{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/inscription.js') }}" defer></script>
+{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <h1>{{ u.nomComplet }}</h1>
+            <p class="muted">{{ u.email }} · compte créé le {{ u.creeLe|date('d/m/Y') }} · signature {{ u.signature ? 'enregistrée' : 'non enregistrée' }}</p>
+        </div>
+        <a href="{{ path('utilisateurs') }}" class="btn btn-ghost">Retour à la liste</a>
+    </div>
+
+    {% if erreurs.formulaire is defined %}<div class="alert alert-error">{{ erreurs.formulaire }}</div>{% endif %}
+
+    <form method="post" class="card sans-survol formulaire" style="max-width: 760px">
+        <input type="hidden" name="_token" value="{{ csrf_token('utilisateur' ~ u.id) }}">
+        <div class="grille-2">
+            <div class="champ">
+                <label for="fonction">Fonction *</label>
+                <input class="input" id="fonction" name="fonction" value="{{ u.fonction }}">
+                {% if erreurs.fonction is defined %}<span class="erreur">{{ erreurs.fonction }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="role">Rôle *</label>
+                <select class="input" id="role" name="role">
+                    {% for code, libelle in roles %}
+                        <option value="{{ code }}" {{ u.role == code ? 'selected' }}>{{ libelle }}</option>
+                    {% endfor %}
+                </select>
+                {% if erreurs.role is defined %}<span class="erreur">{{ erreurs.role }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="departement">Département *</label>
+                <select class="input" id="departement" name="departement" data-filtre-departement>
+                    <option value="">Choisir…</option>
+                    {% for dep in departements %}
+                        <option value="{{ dep.id }}" {{ u.departement == dep ? 'selected' }}>{{ dep.nom }}</option>
+                    {% endfor %}
+                </select>
+                {% if erreurs.departement is defined %}<span class="erreur">{{ erreurs.departement }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="n1">Supérieur hiérarchique (N+1)</label>
+                <select class="input" id="n1" name="n1">
+                    <option value="">Aucun</option>
+                    {% for r in responsables|filter(r => r != u) %}
+                        <option value="{{ r.id }}" data-departement="{{ r.departement.id }}" {{ u.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }}</option>
+                    {% endfor %}
+                </select>
+                <span class="aide">Laisser vide signifie que la personne ne peut pas créer de FED.</span>
+                {% if erreurs.n1 is defined %}<span class="erreur">{{ erreurs.n1 }}</span>{% endif %}
+            </div>
+        </div>
+
+        <div class="partie">Autorisations</div>
+        <label class="case"><input type="checkbox" name="actif" {{ u.actif ? 'checked' }}> Compte actif (peut se connecter)</label>
+        <label class="case"><input type="checkbox" name="facilities" {{ u.facilities ? 'checked' }}> Membre de Facilities (effectue les achats et tire la FED finale)</label>
+        <label class="case">
+            <input type="checkbox" name="compteMenuesDepenses" {{ u.compteMenuesDepenses ? 'checked' }}>
+            Compte menues dépenses {{ u.numeroCompteMd ? '(n° ' ~ u.numeroCompteMd ~ ')' : '(un numéro sera attribué)' }}
+        </label>
+
+        <div class="actions">
+            <a href="{{ path('utilisateurs') }}" class="btn btn-ghost">Annuler</a>
+            <button class="btn btn-primary">Enregistrer</button>
+        </div>
+    </form>
+{% endblock %}

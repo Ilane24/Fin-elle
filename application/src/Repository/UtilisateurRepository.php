@@ -32,4 +32,9 @@ class UtilisateurRepository extends ServiceEntityRepository
 
         return sprintf('CMD-%s-%03d', date('Y'), $nombre + 1);
     }
+
+    public function findUnParRole(string $role): ?Utilisateur
+    {
+        return $this->findOneBy(['role' => $role, 'actif' => true], ['nom' => 'ASC']);
+    }
 }

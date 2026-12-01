@@ -1,0 +1,158 @@
+{% import 'demande/_macros.html.twig' as m %}
+<div class="fiche">
+    <div class="fiche-head">
+        <span class="fiche-code">05SUP02V03</span>
+        <span class="fiche-title">Fiche d'engagement de dépenses</span>
+        <span class="ref">{{ d.reference }}</span>
+    </div>
+
+    <div class="fiche-section">Demandeur</div>
+    <div class="fiche-grid">
+        <div class="fiche-cell"><span>Date</span><b>{{ d.creeLe|date('d/m/Y') }}</b></div>
+        <div class="fiche-cell"><span>Objet</span><b>{{ d.objet }}</b></div>
+        <div class="fiche-cell"><span>Demandeur</span><b>{{ d.demandeur.nomComplet }}</b></div>
+        <div class="fiche-cell"><span>Département</span><b>{{ d.demandeur.departement }}</b></div>
+        <div class="fiche-cell"><span>Fonction</span><b>{{ d.demandeur.fonction }}</b></div>
+        <div class="fiche-cell"><span>Référence N°</span><b>{{ d.reference }}</b></div>
+        <div class="fiche-cell">
+            <span>Pro-forma</span>
+            <b>
+                {{ d.proformaJointe ? 'Oui' : 'Non' }}
+                {% if d.fichierProforma %} · <a href="{{ path('demande_fichier', {id: d.id, nom: d.fichierProforma}) }}" target="_blank">voir la pièce</a>{% endif %}
+            </b>
+        </div>
+        <div class="fiche-cell"><span>Montant estimé</span><b>{{ d.montantEstime|fcfa }}</b></div>
+        {% if d.precisions %}<div class="fiche-cell full"><span>Précisions</span><b>{{ d.precisions }}</b></div>{% endif %}
+    </div>
+    <div class="fiche-signs">
+        <div class="fiche-sign">
+            <h3>Signature Demandeur</h3>
+            {{ m.signature(visas.demandeur ?? null, 'Non signée', integrite.demandeur ?? false) }}
+        </div>
+        <div class="fiche-sign">
+            {% if acteur and d.statut == 'attente_n1' %}
+                <h3>Votre validation (N+1) *</h3>
+                <div class="level-form">
+                    <div class="sign-box">Votre signature enregistrée sera apposée ici</div>
+                    <form method="post" action="{{ path('demande_action', {id: d.id, action: 'valider-n1'}) }}">
+                        <input type="hidden" name="_token" value="{{ jeton }}">
+                        <button class="btn btn-success">Valider</button>
+                    </form>
+                    {{ m.motif(d, 'rejeter', 'Rejeter et notifier le demandeur', 'Rejeter', 'Ex. Le montant estimé ne correspond pas à la pro-forma jointe.') }}
+                </div>
+            {% else %}
+                <h3>Signature Manager</h3>
+                {% if d.statut == 'rejetee' and visas.n1 is not defined %}
+                    <div class="sign-box refus">Rejetée par {{ d.rejetePar ? d.rejetePar.nomComplet : d.n1.nomComplet }}</div>
+                {% else %}
+                    {{ m.signature(visas.n1 ?? null, 'En attente de ' ~ d.n1.nomComplet, integrite.n1 ?? false) }}
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="fiche-section trait">Validation (1) de la demande par RAF/HF</div>
+    <div class="fiche-grid">
+        <div class="fiche-cell"><span>Fonction</span><b>{{ responsables.raf ? responsables.raf.fonction|upper : '—' }}</b></div>
+        <div class="fiche-cell"><span>Nom-Prénom</span><b>{{ responsables.raf ? responsables.raf.nomComplet|upper : '—' }}</b></div>
+        <div class="fiche-cell full">
+            <span>Montant achat</span>
+            <div class="tranches">
+                {% for i, libelle in constant('App\\Entity\\Demande::TRANCHES') %}
+                    <span class="tranche {{ i == d.tranche ? 'on' }}">{{ i == d.tranche ? '✓ ' }}{{ libelle }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% for i, pf in d.proformas %}
+            <div class="fiche-cell full">
+                <div class="pf-row">
+                    <div><span>Proforma {{ i + 1 }}</span><b>{{ pf.fournisseur ?: '—' }}</b></div>
+                    <div><span>Réf N°</span><b>{{ pf.reference ?: '—' }}</b></div>
+                    <div><span>Montant</span><b>{{ pf.montant ? pf.montant|fcfa : '— FCFA' }}</b></div>
+                </div>
+            </div>
+        {% endfor %}
+        {% if acteur and d.statut == 'attente_raf' %}
+            <div class="fiche-cell full">
+                <label for="reserveRaf">Réserve</label>
+                <textarea class="input" id="reserveRaf" name="reserve" form="formulaireRaf" rows="2" placeholder="Observations éventuelles (facultatif)"></textarea>
+            </div>
+            <div class="fiche-cell full"><span>Date</span><b>{{ 'now'|date('d/m/Y') }}</b></div>
+        {% else %}
+            <div class="fiche-cell full"><span>Réserve</span><b>{{ d.reserveRaf ?: '—' }}</b></div>
+            <div class="fiche-cell full"><span>Date</span><b>{{ d.dateRaf ? d.dateRaf|date('d/m/Y') : '—' }}</b></div>
+        {% endif %}
+    </div>
+    <div class="fiche-signs single">
+        <div class="fiche-sign">
+            <h3>Signature</h3>
+            {% if acteur and d.statut == 'attente_raf' %}
+                <div class="level-form">
+                    <div class="sign-box">Votre signature enregistrée sera apposée ici</div>
+                    <form method="post" id="formulaireRaf" action="{{ path('demande_action', {id: d.id, action: 'valider-raf'}) }}">
+                        <input type="hidden" name="_token" value="{{ jeton }}">
+                        <button class="btn btn-success">Valider et signer</button>
+                    </form>
+                    {{ m.motif(d, 'retourner-n1', 'Retourner au N+1', 'Retourner au N+1', 'Ex. La pro-forma 2 est illisible, merci de vérifier avec le demandeur.') }}
+                </div>
+            {% else %}
+                {{ m.signature(visas.raf ?? null, d.statut == 'attente_raf' ? 'En attente du RAF/HF' : '—', integrite.raf ?? false) }}
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="fiche-section trait">Validation (2) de la demande par CFO</div>
+    <div class="fiche-grid">
+        <div class="fiche-cell"><span>Fonction</span><b>{{ responsables.cfo ? responsables.cfo.fonction|upper : '—' }}</b></div>
+        <div class="fiche-cell"><span>Nom-Prénom</span><b>{{ responsables.cfo ? responsables.cfo.nomComplet|upper : '—' }}</b></div>
+        {% if acteur and d.statut == 'attente_cfo' %}
+            <div class="fiche-cell full">
+                <label for="proforma">Proforma retenue *</label>
+                <select class="input" id="proforma" name="proforma" form="formulaireCfo" data-remplit="#montantCfo">
+                    {% for i, pf in d.proformas %}
+                        {% if pf.fournisseur %}
+                            <option value="{{ i }}" data-montant="{{ pf.montant }}" {{ i == d.indexMoinsDisante ? 'selected' }}>Proforma {{ i + 1 }} – {{ pf.fournisseur }} (Réf. {{ pf.reference }}) – {{ pf.montant|fcfa }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="fiche-cell full">
+                <label for="montantCfo">Montant en chiffre (FCFA) *</label>
+                <input class="input" id="montantCfo" name="montant" form="formulaireCfo" inputmode="numeric" data-montant value="{{ d.proformas[d.indexMoinsDisante].montant|number_format(0, ',', ' ') }}">
+            </div>
+            <div class="fiche-cell full">
+                <span>Montant en lettre</span>
+                <b id="lettresCfo" class="muted">Rempli automatiquement à la validation, à partir du montant en chiffre</b>
+            </div>
+            <div class="fiche-cell full">
+                <label for="reserveCfo">Réserve</label>
+                <textarea class="input" id="reserveCfo" name="reserve" form="formulaireCfo" rows="2" placeholder="Observations éventuelles (facultatif)"></textarea>
+            </div>
+            <div class="fiche-cell full"><span>Date</span><b>{{ 'now'|date('d/m/Y') }}</b></div>
+        {% else %}
+            {% set retenue = d.proformaRetenue is not null ? d.proformas[d.proformaRetenue] : null %}
+            <div class="fiche-cell full"><span>Proforma retenue</span><b>{{ retenue ? 'Proforma ' ~ (d.proformaRetenue + 1) ~ ' – ' ~ retenue.fournisseur ~ ' (Réf. ' ~ retenue.reference ~ ')' : '—' }}</b></div>
+            <div class="fiche-cell full"><span>Montant en chiffre</span><b>{{ d.montantValide ? d.montantValide|fcfa : '—' }}</b></div>
+            <div class="fiche-cell full"><span>Montant en lettre</span><b>{{ d.montantLettres ?: '—' }}</b></div>
+            <div class="fiche-cell full"><span>Réserve</span><b>{{ d.reserveCfo ?: '—' }}</b></div>
+            <div class="fiche-cell full"><span>Date</span><b>{{ d.dateCfo ? d.dateCfo|date('d/m/Y') : '—' }}</b></div>
+        {% endif %}
+    </div>
+    <div class="fiche-signs single">
+        <div class="fiche-sign">
+            <h3>Signature</h3>
+            {% if acteur and d.statut == 'attente_cfo' %}
+                <div class="level-form">
+                    <div class="sign-box">Votre signature enregistrée sera apposée ici</div>
+                    <form method="post" id="formulaireCfo" action="{{ path('demande_action', {id: d.id, action: 'valider-cfo'}) }}">
+                        <input type="hidden" name="_token" value="{{ jeton }}">
+                        <button class="btn btn-success">Valider et signer</button>
+                    </form>
+                    {{ m.motif(d, 'retourner-raf', 'Retourner au RAF/HF', 'Retourner au RAF/HF', 'Ex. Merci de joindre une troisième pro-forma.') }}
+                </div>
+            {% else %}
+                {{ m.signature(visas.cfo ?? null, d.statut == 'attente_cfo' ? 'En attente du CFO' : '—', integrite.cfo ?? false) }}
+            {% endif %}
+        </div>
+    </div>
+</div>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<style>
+    @page { margin: 28px 32px; }
+    body { font-family: "DejaVu Sans", sans-serif; font-size: 10px; color: #2F3437; }
+    h1 { font-size: 13px; text-align: center; text-transform: uppercase; margin: 0; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+    td, th { border: 1px solid #9AA0A6; padding: 5px 6px; vertical-align: top; text-align: left; }
+    th { background: #ECEEF1; font-size: 9px; text-transform: uppercase; }
+    .entete td { border: 0; border-bottom: 2px solid #DC092F; padding-bottom: 8px; }
+    .code { font-style: italic; font-weight: bold; color: #646363; }
+    .section { background: #ECEEF1; text-align: center; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+    .etiquette { color: #646363; font-size: 8.5px; display: block; }
+    .signature { height: 70px; text-align: center; vertical-align: middle; }
+    .signature img { max-height: 55px; max-width: 200px; }
+    .meta { font-size: 8px; color: #646363; text-align: center; }
+    .num { text-align: right; }
+    .note { color: #A8201A; font-style: italic; font-weight: bold; font-size: 9px; }
+    .on { font-weight: bold; color: #DC092F; }
+    .saut { page-break-before: always; }
+    .filigrane { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 46px; color: #DC092F; opacity: .12; transform: rotate(-30deg); }
+</style>
+</head>
+<body>
+{% macro signature(visa, attente) %}
+    {% if visa %}
+        {% set image = image_signature(visa.signataire) %}
+        {% if image %}<img src="{{ image }}" alt="">{% endif %}
+        <div class="meta">{{ visa.signataire.nomComplet }} · {{ visa.signeLe|date('d/m/Y H:i') }}</div>
+    {% else %}
+        <span class="meta">{{ attente }}</span>
+    {% endif %}
+{% endmacro %}
+{% import _self as m %}
+
+{% if not d.estFinale %}<div class="filigrane">DOCUMENT DE TRAVAIL</div>{% endif %}
+
+<table class="entete">
+    <tr>
+        <td style="width:30%"><img src="{{ logo }}" style="height:34px" alt="Fin'Elle"></td>
+        <td><h1>Fiche d'engagement de dépenses</h1></td>
+        <td style="width:30%; text-align:right"><span class="code">05SUP02V03</span><br>{{ d.reference }}{{ d.version > 1 ? ' · v' ~ d.version }}</td>
+    </tr>
+</table>
+
+<table>
+    <tr><td colspan="2" class="section">Demandeur</td></tr>
+    <tr><td><span class="etiquette">Date</span>{{ d.creeLe|date('d/m/Y') }}</td><td><span class="etiquette">Objet</span>{{ d.objet }}</td></tr>
+    <tr><td><span class="etiquette">Demandeur</span>{{ d.demandeur.nomComplet }}</td><td><span class="etiquette">Département</span>{{ d.demandeur.departement }}</td></tr>
+    <tr><td><span class="etiquette">Fonction</span>{{ d.demandeur.fonction }}</td><td><span class="etiquette">Référence N°</span>{{ d.reference }}</td></tr>
+    <tr><td><span class="etiquette">Pro-forma</span>{{ d.proformaJointe ? 'Oui' : 'Non' }}</td><td><span class="etiquette">Montant estimé</span>{{ d.montantEstime|fcfa }}</td></tr>
+    {% if d.precisions %}<tr><td colspan="2"><span class="etiquette">Précisions</span>{{ d.precisions }}</td></tr>{% endif %}
+    <tr><th style="text-align:center">Signature Demandeur</th><th style="text-align:center">Signature Manager</th></tr>
+    <tr>
+        <td class="signature">{{ m.signature(visas.demandeur ?? null, '—') }}</td>
+        <td class="signature">{{ m.signature(visas.n1 ?? null, 'En attente de ' ~ d.n1.nomComplet) }}</td>
+    </tr>
+</table>
+
+<table>
+    <tr><td colspan="3" class="section">Validation (1) de la demande par RAF/HF</td></tr>
+    <tr>
+        <td colspan="3"><span class="etiquette">Montant achat</span>
+            {% for i, libelle in constant('App\\Entity\\Demande::TRANCHES') %}
+                <span class="{{ i == d.tranche ? 'on' }}">[{{ i == d.tranche ? 'X' : ' ' }}] {{ libelle }}</span>&nbsp;&nbsp;
+            {% endfor %}
+        </td>
+    </tr>
+    {% for i, pf in d.proformas %}
+        <tr>
+            <td><span class="etiquette">Proforma {{ i + 1 }}</span>{{ pf.fournisseur ?: '—' }}</td>
+            <td><span class="etiquette">Réf N°</span>{{ pf.reference ?: '—' }}</td>
+            <td class="num"><span class="etiquette">Montant</span>{{ pf.montant ? pf.montant|fcfa : '—' }}</td>
+        </tr>
+    {% endfor %}
+    <tr><td colspan="2"><span class="etiquette">Réserve</span>{{ d.reserveRaf ?: '—' }}</td><td><span class="etiquette">Date</span>{{ d.dateRaf ? d.dateRaf|date('d/m/Y') : '—' }}</td></tr>
+    <tr><td colspan="3" class="signature">{{ m.signature(visas.raf ?? null, 'En attente du RAF/HF') }}</td></tr>
+</table>
+
+<table>
+    <tr><td colspan="2" class="section">Validation (2) de la demande par CFO</td></tr>
+    {% set retenue = d.proformaRetenue is not null ? d.proformas[d.proformaRetenue] : null %}
+    <tr><td colspan="2"><span class="etiquette">Proforma retenue</span>{{ retenue ? 'Proforma ' ~ (d.proformaRetenue + 1) ~ ' – ' ~ retenue.fournisseur ~ ' (Réf. ' ~ retenue.reference ~ ')' : '—' }}</td></tr>
+    <tr><td><span class="etiquette">Montant en chiffre</span>{{ d.montantValide ? d.montantValide|fcfa : '—' }}</td><td><span class="etiquette">Montant en lettre</span>{{ d.montantLettres ?: '—' }}</td></tr>
+    <tr><td><span class="etiquette">Réserve</span>{{ d.reserveCfo ?: '—' }}</td><td><span class="etiquette">Date</span>{{ d.dateCfo ? d.dateCfo|date('d/m/Y') : '—' }}</td></tr>
+    <tr><td colspan="2" class="signature">{{ m.signature(visas.cfo ?? null, 'En attente du CFO') }}</td></tr>
+</table>
+
+{% if d.estMenue and visas.md_raf is defined %}
+    <div class="saut"></div>
+    <table class="entete">
+        <tr>
+            <td style="width:30%"><img src="{{ logo }}" style="height:34px" alt="Fin'Elle"></td>
+            <td><h1>Fiche de menues dépenses</h1></td>
+            <td style="width:30%; text-align:right"><span class="code">Version 01</span><br>Réf. comptable N° {{ d.comptaNumero ?: '—' }}</td>
+        </tr>
+    </table>
+    <table>
+        <tr><td colspan="2" class="section">1. Identification de la demande</td></tr>
+        <tr><td><span class="etiquette">Département</span>{{ d.demandeur.departement }}</td><td><span class="etiquette">Date</span>{{ d.creeLe|date('d/m/Y') }}</td></tr>
+        <tr><td><span class="etiquette">Auteur</span>{{ d.demandeur.nomComplet }}</td><td><span class="etiquette">Numéro de compte de dépenses</span>{{ d.numeroCompteMd ?: '—' }}</td></tr>
+        <tr><td><span class="etiquette">Montant</span>{{ d.montant|fcfa }}</td><td><span class="etiquette">Objet</span>{{ d.objet }}</td></tr>
+    </table>
+    <table>
+        <tr><td colspan="4" class="section">2. Validation de la hiérarchie</td></tr>
+        <tr><th></th><th>Nom et Prénoms</th><th>Date</th><th>Signature</th></tr>
+        {% for ligne in [['md_raf', 'Responsable Achats et Moyens Généraux'], ['md_dc', 'Direction Centrale'], ['md_dg', 'Direction Générale']] %}
+            {% set visa = visas[ligne[0]] ?? null %}
+            <tr>
+                <td>{{ ligne[1] }}</td>
+                <td>{{ visa ? visa.signataire.nomComplet|upper : '—' }}</td>
+                <td>{{ visa ? visa.signeLe|date('d/m/Y H:i') }}</td>
+                <td class="signature">{% if visa %}{{ m.signature(visa, '') }}{% elseif ligne[0] == 'md_dg' and not d.exigeSignatureDg %}<span class="meta">Non requise (&lt; 150 001 FCFA)</span>{% endif %}</td>
+            </tr>
+        {% endfor %}
+    </table>
+    <p class="note">La copie de cette fiche doit être jointe au bordereau de retrait et archivée à la caisse.</p>
+    <table>
+        <tr><td colspan="2" class="section">3. Évolution budgétaire</td></tr>
+        <tr><td><span class="etiquette">Budget prévisionnel mensuel</span>{{ d.budgetPrevisionnel|fcfa }}</td><td><span class="etiquette">Réalisation mensuelle</span>{{ d.realisationMensuelle|fcfa }}</td></tr>
+        <tr><td colspan="2" class="section">4. Justificatif(s) de la dépense</td></tr>
+        <tr><td><span class="etiquette">Imputation budgétaire</span>{{ d.imputation ?: '—' }}</td><td><span class="etiquette">Désignation / Libellé</span>{{ d.designation ?: '—' }}</td></tr>
+        <tr><th colspan="2" style="text-align:center">Visa Comptabilité</th></tr>
+        <tr><td colspan="2" class="signature">{{ m.signature(visas.compta ?? null, '—') }}</td></tr>
+    </table>
+    <p class="note">Après décaissement des fonds, la fiche et les justificatifs de la dépense (factures, reçus) devront être transmis au service Comptabilité.</p>
+{% endif %}
+
+{% if d.bcNumero %}
+    <div class="saut"></div>
+    <table class="entete">
+        <tr>
+            <td style="width:30%"><img src="{{ logo }}" style="height:34px" alt="Fin'Elle"></td>
+            <td><h1>Bon de commande</h1></td>
+            <td style="width:30%; text-align:right"><span class="code">05SUP03V03</span><br>N° {{ d.bcNumero }}</td>
+        </tr>
+    </table>
+    <table>
+        <tr><td><span class="etiquette">Date</span>{{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</td><td><span class="etiquette">N°</span>{{ d.bcNumero }}</td></tr>
+        <tr><td colspan="2"><span class="etiquette">Nom fournisseur</span>{{ d.bcFournisseur }}</td></tr>
+        <tr><td colspan="2"><span class="etiquette">Adresse</span>{{ d.bcAdresse ?: '—' }}</td></tr>
+        <tr><td colspan="2"><span class="etiquette">Référence</span>{{ d.bcReference ?: '—' }}</td></tr>
+        <tr><td><span class="etiquette">Téléphone</span>{{ d.bcTelephone ?: '—' }}</td><td><span class="etiquette">Email</span>{{ d.bcEmail ?: '—' }}</td></tr>
+    </table>
+    <table>
+        <tr><th>N°</th><th>Désignation</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Montant</th></tr>
+        {% for l in d.bcLignes %}
+            <tr><td>{{ loop.index }}</td><td>{{ l.designation }}</td><td class="num">{{ l.quantite }}</td><td class="num">{{ l.prixUnitaire|fcfa }}</td><td class="num">{{ (l.quantite * l.prixUnitaire)|fcfa }}</td></tr>
+        {% endfor %}
+        <tr><th colspan="4">Montant à payer</th><th class="num">{{ d.bcTotal|fcfa }}</th></tr>
+    </table>
+    <p><span class="etiquette">Montant HT en lettres</span>{{ d.bcTotal|en_lettres }}</p>
+    <p><b>Conditions</b><br>– Paiement de {{ d.bcConditions }} 100 %<br>– Mode de paiement : par chèque (APSFD-CI)</p>
+    <p class="note">(*) Dépôt de la facture en 3 exemplaires (1 originale + 2 copies) + BL + BC signé par le fournisseur lui-même.</p>
+    <table>
+        <tr><th style="text-align:center">RAMG</th><th style="text-align:center">CFO</th><th style="text-align:center">Fournisseur</th></tr>
+        <tr><td class="signature"></td><td class="signature"></td><td class="signature"></td></tr>
+    </table>
+{% endif %}
+
+<p class="meta">Document généré par Fin'Elle le {{ 'now'|date('d/m/Y à H:i') }}{{ not d.estFinale ? ' · document de travail, la FED finale est tirée par Facilities' }}.</p>
+</body>
+</html>

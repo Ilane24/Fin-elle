@@ -1,0 +1,158 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ correction ? 'Corriger la demande' : 'Nouvelle demande' }}{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/fed.js') }}" defer></script>
+{% endblock %}
+
+{% block body %}
+    {% set moi = app.user %}
+    <div class="page-head">
+        <div>
+            <h1>{{ correction ? 'Corriger la demande' : 'Nouvelle demande' }}</h1>
+            <p class="muted">Une fois signée, la fiche sera transmise à {{ moi.n1.nomComplet }} ({{ moi.n1.fonction }}, {{ moi.departement }}) pour validation.</p>
+        </div>
+    </div>
+
+    {% if correction and d.motifRejet %}
+        <div class="alert alert-error">
+            <b>Motif du rejet{{ d.rejetePar ? ' par ' ~ d.rejetePar.nomComplet }}</b>
+            <p>« {{ d.motifRejet }} »</p>
+        </div>
+    {% endif %}
+    {% if erreurs.formulaire is defined %}<div class="alert alert-error">{{ erreurs.formulaire }}</div>{% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="pile" id="formulaireFed" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token('fed') }}">
+
+        <div class="card type-card sans-survol">
+            <b>Type de demande *</b>
+            <div class="tranches">
+                <label class="tranche">
+                    <input type="radio" name="type" value="menue" {{ d.type == 'menue' ? 'checked' }} {{ moi.compteMenuesDepenses ? '' : 'disabled' }}> Menue dépense
+                </label>
+                <label class="tranche">
+                    <input type="radio" name="type" value="bc" {{ d.type == 'bc' ? 'checked' }}> Bon de commande
+                </label>
+            </div>
+            <p class="hint">Dans tous les cas, la FED ci-dessous est obligatoire. Plafond des menues dépenses : {{ constant('App\\Entity\\Demande::PLAFOND_MENUE')|fcfa }} ; au-delà, bon de commande.</p>
+            {% if moi.compteMenuesDepenses %}
+                <p class="hint">Compte menues dépenses n° <b>{{ moi.numeroCompteMd }}</b></p>
+            {% else %}
+                <p class="hint">Vous n'avez pas de compte menues dépenses : demandez son ouverture à l'administrateur pour effectuer une menue dépense.</p>
+            {% endif %}
+            <p class="hint hint-warn" id="alertePlafond" data-plafond="{{ constant('App\\Entity\\Demande::PLAFOND_MENUE') }}"></p>
+            {% if erreurs.type is defined %}<p class="erreur">{{ erreurs.type }}</p>{% endif %}
+        </div>
+
+        <div class="fiche">
+            <div class="fiche-head">
+                <span class="fiche-code">05SUP02V03</span>
+                <span class="fiche-title">Fiche d'engagement de dépenses</span>
+                <span class="ref">{{ d.reference }}</span>
+            </div>
+            <div class="fiche-section">Demandeur</div>
+            <div class="fiche-grid">
+                <div class="fiche-cell"><span>Date</span><b>{{ 'now'|date('d/m/Y') }}</b></div>
+                <div class="fiche-cell">
+                    <label for="objet">Objet *</label>
+                    <input class="input" id="objet" name="objet" value="{{ d.objet }}" maxlength="255" placeholder="Ex. Remplacement des néons du hall">
+                    {% if erreurs.objet is defined %}<span class="erreur">{{ erreurs.objet }}</span>{% endif %}
+                </div>
+                <div class="fiche-cell"><span>Demandeur</span><b>{{ moi.nomComplet }}</b></div>
+                <div class="fiche-cell"><span>Département</span><b>{{ moi.departement }}</b></div>
+                <div class="fiche-cell"><span>Fonction</span><b>{{ moi.fonction }}</b></div>
+                <div class="fiche-cell"><span>Référence N°</span><b>{{ d.reference }}</b></div>
+                <div class="fiche-cell">
+                    <span>Pro-forma *</span>
+                    <div class="radio-row">
+                        <label><input type="radio" name="proformaJointe" value="oui" {{ d.proformaJointe ? 'checked' }}> Oui</label>
+                        <label><input type="radio" name="proformaJointe" value="non" {{ not d.proformaJointe ? 'checked' }}> Non</label>
+                    </div>
+                    <div id="zoneProforma" {{ d.proformaJointe ? '' : 'hidden' }}>
+                        {% if d.fichierProforma %}
+                            <p class="hint">Fichier déjà joint : {{ d.fichierProforma }} (choisissez un fichier pour le remplacer)</p>
+                        {% endif %}
+                        <input class="input" type="file" name="fichierProforma" accept=".pdf,.jpg,.jpeg,.png">
+                        <span class="aide">PDF, JPG ou PNG · 5 Mo maximum</span>
+                    </div>
+                    {% if erreurs.fichierProforma is defined %}<span class="erreur">{{ erreurs.fichierProforma }}</span>{% endif %}
+                </div>
+                <div class="fiche-cell">
+                    <label for="montantEstime">Montant estimé</label>
+                    <input class="input" id="montantEstime" readonly tabindex="-1" value="{{ d.montantEstime ? d.montantEstime|fcfa : '' }}" placeholder="Calculé à partir des pro-formas">
+                </div>
+                <div class="fiche-cell full">
+                    <label for="precisions">Précisions (facultatif)</label>
+                    <textarea class="input" id="precisions" name="precisions" rows="2" placeholder="Urgence, lieu de livraison…">{{ d.precisions }}</textarea>
+                </div>
+            </div>
+            <div class="fiche-signs">
+                <div class="fiche-sign">
+                    <h3>Signature Demandeur *</h3>
+                    <div class="sign-box">Votre signature enregistrée sera apposée ici à l'envoi</div>
+                </div>
+                <div class="fiche-sign">
+                    <h3>Signature Manager</h3>
+                    <div class="sign-box">Réservée au N+1 : {{ moi.n1.nomComplet }}</div>
+                    <div class="sign-meta">Sera complétée lors de la validation.</div>
+                </div>
+            </div>
+
+            <div class="fiche-section trait">Validation (1) de la demande par RAF/HF</div>
+            <div class="fiche-grid">
+                <div class="fiche-cell"><span>Fonction</span><b>{{ raf ? raf.fonction|upper : '—' }}</b></div>
+                <div class="fiche-cell"><span>Nom-Prénom</span><b>{{ raf ? raf.nomComplet|upper : '—' }}</b></div>
+                <div class="fiche-cell full">
+                    <span>Montant achat</span>
+                    <div class="tranches" id="tranches">
+                        {% for i, libelle in constant('App\\Entity\\Demande::TRANCHES') %}
+                            <span class="tranche {{ d.montantEstime and i == d.tranche ? 'on' }}" data-tranche="{{ i }}">{{ libelle }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% for i in 0..2 %}
+                    {% set pf = d.proformas[i] ?? {fournisseur: '', reference: '', montant: 0} %}
+                    <div class="fiche-cell full">
+                        <div class="pf-row" data-proforma="{{ i }}">
+                            <div>
+                                <label for="pf{{ i }}f">Proforma {{ i + 1 }}{{ i == 0 ? ' *' }}</label>
+                                <input class="input" id="pf{{ i }}f" name="proformas[{{ i }}][fournisseur]" value="{{ pf.fournisseur }}" placeholder="Fournisseur">
+                            </div>
+                            <div>
+                                <label for="pf{{ i }}r">Réf N°</label>
+                                <input class="input" id="pf{{ i }}r" readonly tabindex="-1" value="{{ pf.reference }}" data-reference="{{ d.reference }}-PF{{ i + 1 }}" placeholder="Attribuée automatiquement">
+                            </div>
+                            <div>
+                                <label for="pf{{ i }}m">Montant (FCFA){{ i == 0 ? ' *' }}</label>
+                                <input class="input" id="pf{{ i }}m" name="proformas[{{ i }}][montant]" inputmode="numeric" value="{{ pf.montant ? pf.montant|number_format(0, ',', ' ') : '' }}" placeholder="0" data-montant>
+                            </div>
+                        </div>
+                        {% if i == 0 and erreurs.proformas is defined %}<span class="erreur">{{ erreurs.proformas }}</span>{% endif %}
+                    </div>
+                {% endfor %}
+                <div class="fiche-cell full"><span>Réserve</span><b class="muted">Réservée au RAF/HF</b></div>
+                <div class="fiche-cell full"><span>Date</span><b>—</b></div>
+            </div>
+            <div class="fiche-signs single">
+                <div class="fiche-sign"><h3>Signature</h3><div class="sign-box">Réservée au RAF/HF</div></div>
+            </div>
+
+            <div class="fiche-section trait">Validation (2) de la demande par CFO</div>
+            <div class="fiche-grid">
+                <div class="fiche-cell"><span>Fonction</span><b>{{ cfo ? cfo.fonction|upper : '—' }}</b></div>
+                <div class="fiche-cell"><span>Nom-Prénom</span><b>{{ cfo ? cfo.nomComplet|upper : '—' }}</b></div>
+                <div class="fiche-cell full"><span>Proforma retenue · Montant en chiffre · Montant en lettre · Réserve · Date</span><b class="muted">Réservés au CFO</b></div>
+            </div>
+            <div class="fiche-signs single">
+                <div class="fiche-sign"><h3>Signature</h3><div class="sign-box">Réservée au CFO</div></div>
+            </div>
+        </div>
+
+        <div class="form-actions actions">
+            <a class="btn btn-ghost" href="{{ correction ? path('demande', {id: d.id}) : path('demandes') }}">Annuler</a>
+            <button class="btn btn-primary">Signer et transmettre au N+1 →</button>
+        </div>
+    </form>
+{% endblock %}

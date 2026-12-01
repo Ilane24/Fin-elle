@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <h1>Notifications</h1>
+            <p class="muted">Les 100 dernières. Une notification est marquée comme lue quand vous ouvrez la demande.</p>
+        </div>
+        <form method="post" action="{{ path('notifications_lues') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('notifications') }}">
+            <button class="btn btn-ghost">Tout marquer comme lu</button>
+        </form>
+    </div>
+
+    <div class="liste">
+        {% for n in notifications %}
+            <a class="liste-item {{ n.lue ? '' : 'non-lue' }}" href="{{ n.demande ? path('demande', {id: n.demande.id}) : '#' }}">
+                <span>{{ n.message }}</span>
+                <small>{{ n.le|date('d/m/Y H:i') }}</small>
+            </a>
+        {% else %}
+            <div class="vide">Aucune notification.</div>
+        {% endfor %}
+    </div>
+{% endblock %}

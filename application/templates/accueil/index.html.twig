@@ -1,31 +1,36 @@
 {% extends 'base.html.twig' %}
+{% import 'demande/_macros.html.twig' as m %}
 
 {% block title %}Tableau de bord{% endblock %}
 
 {% block body %}
     <div class="page-head">
         <div>
-            <h1>Tableau de bord</h1>
-            <p class="muted">Bienvenue sur l'application de gestion des achats Fin'Elle.</p>
+            <h1>Bonjour {{ app.user.prenom }}</h1>
+            <p class="muted">Suivez vos demandes d'achat et celles qui attendent votre validation.</p>
         </div>
+        <a href="{{ path('demande_nouvelle') }}" class="btn btn-primary">Nouvelle demande</a>
     </div>
 
     <div class="kpis">
+        <a class="card kpi" href="{{ path('demandes') }}">
+            <span class="kpi-top">Mes demandes en cours</span>
+            <span class="kpi-val">{{ nbEnCours }}</span>
+        </a>
+        <a class="card kpi" href="{{ path('a_valider') }}">
+            <span class="kpi-top">À traiter par moi</span>
+            <span class="kpi-val">{{ nbATraiter }}</span>
+        </a>
         <div class="card kpi">
-            <span class="kpi-top">Utilisateurs actifs</span>
-            <span class="kpi-val">{{ nbUtilisateurs }}</span>
+            <span class="kpi-top">Achats en cours (72 h)</span>
+            <span class="kpi-val">{{ nbAchats }}</span>
         </div>
         <div class="card kpi">
-            <span class="kpi-top">Départements</span>
-            <span class="kpi-val">{{ nbDepartements }}</span>
-        </div>
-        <div class="card kpi">
-            <span class="kpi-top">Signatures enregistrées</span>
-            <span class="kpi-val">{{ nbSignatures }}</span>
-        </div>
-        <div class="card kpi">
-            <span class="kpi-top">Comptes menues dépenses</span>
-            <span class="kpi-val">{{ nbComptesMd }}</span>
+            <span class="kpi-top">Montant validé par le CFO</span>
+            <span class="kpi-val">{{ montantEngage|fcfa }}</span>
         </div>
     </div>
+
+    <div class="page-head"><h2>Dernières demandes</h2><a href="{{ path('demandes') }}">Tout voir →</a></div>
+    {{ m.tableau(recentes, 'Aucune demande pour le moment. Cliquez sur « Nouvelle demande » pour commencer.') }}
 {% endblock %}

@@ -1,0 +1,144 @@
+{% extends 'base.html.twig' %}
+{% import 'demande/_macros.html.twig' as m %}
+
+{% block title %}{{ d.reference }}{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/demande.js') }}" defer></script>
+{% endblock %}
+
+{% block body %}
+    {% set moi = app.user %}
+    {% set jeton = csrf_token('action' ~ d.id) %}
+    {% set enRetard = d.statut in ['md_achat', 'bc_achat'] and d.estEnRetard %}
+
+    <div class="page-head">
+        <div>
+            <h1>{{ d.objet }}</h1>
+            <p>
+                <span class="badge {{ d.statutClasse }}">{{ d.statutLibelle }}</span>
+                <span class="badge b-neutral">{{ d.typeLibelle }}</span>
+                <span class="ref">{{ d.reference }}{{ d.version > 1 ? ' · version ' ~ d.version }}</span>
+            </p>
+        </div>
+        <div class="groupe-boutons">
+            {% if peutTirerPdf %}
+                <a class="btn btn-ghost" href="{{ path('demande_pdf', {id: d.id}) }}">{{ d.estFinale ? 'Tirer la FED (PDF)' : 'PDF' }}</a>
+            {% elseif d.estFinale %}
+                <span class="badge b-neutral" title="Toutes les validations sont franchies : la FED finale est réservée au service Facilities">FED finale réservée à Facilities</span>
+            {% endif %}
+            {% if d.statut == 'rejetee' and d.demandeur == moi %}
+                <a class="btn btn-primary" href="{{ path('demande_corriger', {id: d.id}) }}">Corriger et renvoyer</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if d.statut == 'rejetee' %}
+        <div class="alert alert-error">
+            <b>Demande rejetée{{ d.rejetePar ? ' par ' ~ d.rejetePar.nomComplet }}</b>
+            <p>« {{ d.motifRejet }} »</p>
+        </div>
+    {% elseif d.statut == 'cloturee' %}
+        <div class="alert alert-success">
+            <b>Demande clôturée{{ d.comptaNumero ? ' · fiche de menues dépenses visée (référence N° ' ~ d.comptaNumero ~ ')' }}</b>
+            <p>FED validée pour {{ d.montant|fcfa }} · achat effectué {{ d.dateAchat ? 'le ' ~ d.dateAchat|date('d/m/Y à H:i') }}.</p>
+        </div>
+    {% elseif acteur %}
+        <div class="alert alert-warning">
+            <b>Cette demande attend votre action</b>
+            <p>
+                {% if d.statut == 'attente_n1' %}Cliquez sur « Valider » : votre signature enregistrée est apposée automatiquement dans la case « Signature Manager ». Ou rejetez-la en indiquant le motif.
+                {% elseif d.statut == 'attente_raf' %}Les parties Demandeur et Manager sont en lecture seule. Ajoutez une réserve si besoin et signez, ou retournez la fiche au N+1.
+                {% elseif d.statut == 'attente_cfo' %}Choisissez la pro-forma retenue, confirmez le montant et signez, ou retournez la fiche au RAF/HF.
+                {% elseif d.statut in ['md_raf', 'md_dc', 'md_dg'] %}La FED est validée. Signez la fiche de menues dépenses, ou rejetez-la avec un motif.
+                {% elseif d.statut == 'md_compta' %}Renseignez l'évolution budgétaire, l'imputation et les justificatifs en bas de la fiche, puis visez.
+                {% elseif d.statut == 'bc_compta' %}Complétez le bon de commande en bas de page, puis délivrez-le à Facilities. Le délai d'achat de 72 h démarre à la délivrance.
+                {% else %}Tirez la FED (PDF), effectuez l'achat avant le {{ d.echeanceAchat|date('d/m/Y à H:i') }}, puis confirmez-le dans le cadre « Traitement de l'achat ».
+                {% endif %}
+            </p>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            <b>{{ d.statutLibelle }}</b>
+            <p>
+                {% if d.statut == 'attente_n1' %}Transmise à {{ d.n1.nomComplet }} (N+1) pour validation.
+                {% elseif d.statut in ['md_achat', 'bc_achat'] %}Achat en cours chez Facilities · échéance le {{ d.echeanceAchat|date('d/m/Y à H:i') }}.
+                {% else %}La demande suit son circuit de validation.{% endif %}
+            </p>
+        </div>
+    {% endif %}
+
+    {% set etapes = [['attente_n1', 'demandeur', 'FED signée'], ['attente_n1', 'n1', 'FED · N+1'], ['attente_raf', 'raf', 'FED · RAF/HF'], ['attente_cfo', 'cfo', 'FED · CFO']] %}
+    {% if d.estMenue %}
+        {% set etapes = etapes|merge([['md_raf', 'md_raf', 'MD · RAF/HF'], ['md_dc', 'md_dc', 'MD · Dir. Centrale']]) %}
+        {% if d.exigeSignatureDg %}{% set etapes = etapes|merge([['md_dg', 'md_dg', 'MD · Dir. Générale']]) %}{% endif %}
+        {% set etapes = etapes|merge([['md_achat', 'achat', 'Achat · Facilities'], ['md_compta', 'compta', 'MD · Comptabilité']]) %}
+    {% else %}
+        {% set etapes = etapes|merge([['bc_compta', 'bc', 'BC · Comptabilité'], ['bc_achat', 'achat', 'Achat · Facilities']]) %}
+    {% endif %}
+    <div class="card sans-survol">
+        <div class="circuit">
+            {% set rejetAffiche = false %}
+            {% for etape in etapes %}
+                {% set faite = visas[etape[1]] is defined %}
+                {% set rejet = not faite and d.statut == 'rejetee' and not rejetAffiche %}
+                {% if rejet %}{% set rejetAffiche = true %}{% endif %}
+                <div class="etape {{ faite ? 'faite' : (rejet ? 'rejet' : (d.statut == etape[0] ? 'en-cours')) }}">
+                    <span class="numero">{{ faite ? '✓' : (rejet ? '✕' : loop.index) }}</span>
+                    {{ rejet ? 'Rejetée' : etape[2] }}
+                </div>
+            {% endfor %}
+        </div>
+        {% if d.estMenue %}
+            <p class="hint" style="text-align:center">
+                {{ d.exigeSignatureDg ? 'Montant ≥ 150 001 FCFA : la signature de la Direction Générale est obligatoire.' : 'Montant inférieur à 150 001 FCFA : la signature de la Direction Générale n\'est pas nécessaire.' }}
+            </p>
+        {% endif %}
+    </div>
+
+    <div class="colonnes">
+        <div class="pile">
+            {% if d.estFinale %}{% include 'demande/_achat.html.twig' %}{% endif %}
+            {% include 'demande/_fed.html.twig' %}
+            {% if d.estMenue and (visas.md_raf is defined or d.statut starts with 'md_' or (d.statut == 'cloturee')) %}
+                {% include 'demande/_menue.html.twig' %}
+            {% endif %}
+            {% if not d.estMenue and visas.cfo is defined and d.statut != 'rejetee' %}
+                {% include 'demande/_bon_commande.html.twig' %}
+            {% endif %}
+        </div>
+
+        <div class="pile">
+            <div class="card sans-survol">
+                <div class="card-head"><h2>Formulaires signés</h2><span class="badge b-success">{{ visas|length }}</span></div>
+                <div class="sig-list">
+                    {% for niveau, libelle in constant('App\\Entity\\Visa::NIVEAUX') %}
+                        {% if visas[niveau] is defined %}
+                            {% set visa = visas[niveau] %}
+                            <div class="sig-item {{ integrite[niveau] ? '' : 'casse' }}" title="Empreinte SHA-256 : {{ visa.empreinte }}">
+                                <b>{{ libelle }}</b>
+                                <small>{{ visa.signataire.nomComplet }} · {{ visa.signeLe|date('d/m/Y H:i') }}{{ visa.reprise ? ' · reprise' }}</small>
+                                {% if not integrite[niveau] %}<small class="erreur">Modifié après signature</small>{% endif %}
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <p class="muted">Aucune signature.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card sans-survol">
+                <div class="card-head"><h2>Historique</h2></div>
+                <div class="timeline">
+                    {% for h in historique %}
+                        <div class="tl">
+                            <b>{{ h.action }}</b>
+                            <small>{{ h.auteur.nomComplet }} · {{ h.le|date('d/m/Y à H:i') }}</small>
+                            {% if h.commentaire %}<q>{{ h.commentaire }}</q>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -149,8 +149,8 @@ php bin/console doctrine:fixtures:load
 | Commande | Ce qu'elle fait |
 |---|---|
 | `doctrine:database:create` | Crée la base de données vide `finelle` dans MySQL |
-| `doctrine:migrations:migrate` | Exécute les scripts SQL du dossier `migrations/` : crée les tables `departement`, `utilisateur` et `signature_reference` (répondez `yes` si on vous le demande) |
-| `doctrine:fixtures:load` | Vide les tables et les remplit avec les données de démonstration : 6 départements et 14 utilisateurs (répondez `yes`) |
+| `doctrine:migrations:migrate` | Exécute les scripts SQL du dossier `migrations/` : crée toutes les tables : utilisateurs, départements, signatures, demandes, visas, historique, notifications, journal d'audit (répondez `yes` si on vous le demande) |
+| `doctrine:fixtures:load` | Vide les tables et les remplit avec les données de démonstration : 6 départements, 14 utilisateurs avec leur signature et 6 demandes à différentes étapes du circuit (répondez `yes`) |
 
 Vous pouvez voir les tables dans **phpMyAdmin** : page WebStart de MAMP → Tools → phpMyAdmin → base `finelle`.
 
@@ -164,7 +164,9 @@ composer start
 
 C'est l'équivalent de `npm run start` : la commande lance `php -S localhost:8000 -t public`, le petit serveur web intégré à PHP. Vous pouvez aussi taper cette commande directement.
 
-Ouvrez <http://localhost:8000> dans votre navigateur. Vous voyez le tableau de bord, puis la page **Utilisateurs** dans le menu de gauche.
+Ouvrez <http://localhost:8000> dans votre navigateur et connectez-vous, par exemple avec `fatou.diallo@cofina-demo.com` / `demo2026`.
+
+Pour essayer le circuit, connectez-vous tour à tour avec les comptes du tableau « Les données de démonstration » de `docs/05-circuit-complet-explique.md` (partie 7) : `serge.kouadio` (N+1), `carine.toro` (RAF/HF), `regis.kouame` (CFO), `mariam.bamba` (DG), `paul.yao` (Comptabilité), `koffi.nguessan` (Facilities). Le mot de passe est toujours `demo2026`.
 
 - Le Terminal reste occupé tant que le site tourne : c'est normal. Pour l'arrêter, revenez dans le Terminal et tapez **Ctrl + C**.
 - Ce petit serveur suffit pour développer. Plus tard, sur le serveur de l'entreprise, on utilisera un vrai serveur web.

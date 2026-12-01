@@ -64,6 +64,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private bool $actif = true;
 
+    #[ORM\Column(options: ['default' => false])]
+    private bool $facilities = false;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $creeLe;
 
@@ -248,6 +251,25 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function setActif(bool $actif): static
     {
         $this->actif = $actif;
+
+        return $this;
+    }
+
+    public function isFacilities(): bool
+    {
+        return $this->facilities;
+    }
+
+    public function setFacilities(bool $facilities): static
+    {
+        $this->facilities = $facilities;
+
+        return $this;
+    }
+
+    public function fermerCompteMenuesDepenses(): static
+    {
+        $this->compteMenuesDepenses = false;
 
         return $this;
     }
