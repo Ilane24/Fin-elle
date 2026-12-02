@@ -69,9 +69,10 @@
             "@php -S localhost:8000 -t public"
         ],
         "base": [
-            "@php bin/console doctrine:database:create --if-not-exists",
+            "@php bin/console doctrine:database:drop --force --if-exists",
+            "@php bin/console doctrine:database:create",
             "@php bin/console doctrine:migrations:migrate --no-interaction",
-            "@php bin/console doctrine:fixtures:load --no-interaction"
+            "@php bin/console doctrine:fixtures:load --append --no-interaction"
         ]
     },
     "conflict": {
@@ -89,6 +90,6 @@
     },
     "scripts-descriptions": {
         "start": "Démarre le site sur http://localhost:8000",
-        "base": "Crée la base, les tables et les données de démonstration"
+        "base": "Recrée la base de zéro (supprime tout), crée les tables et charge les données de démonstration"
     }
 }

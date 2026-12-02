@@ -40,7 +40,7 @@ class CreerAdminCommand extends Command
         $prenom = trim((string) $io->ask('Prénom'));
         $nom = trim((string) $io->ask('Nom'));
         $fonction = trim((string) $io->ask('Fonction', 'Administrateur'));
-        $nomDepartement = trim((string) $io->ask('Département', 'Direction des Systèmes d\'Information'));
+        $nomDepartement = trim((string) $io->ask('Département', 'IT (Informatique Technology)'));
         $motDePasse = (string) $io->askHidden('Mot de passe (8 caractères minimum, au moins un chiffre)');
         if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse) || $prenom === '' || $nom === '') {
             $io->error('Informations incomplètes ou mot de passe trop faible.');

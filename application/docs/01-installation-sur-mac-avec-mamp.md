@@ -138,19 +138,21 @@ Toujours dans le dossier `application`, une seule commande suffit :
 composer base
 ```
 
-Elle enchaîne les trois commandes Symfony ci-dessous. Vous pouvez aussi les taper vous-même, une par une :
+Elle enchaîne les quatre commandes Symfony ci-dessous. Vous pouvez aussi les taper vous-même, une par une :
 
 ```bash
+php bin/console doctrine:database:drop --force --if-exists
 php bin/console doctrine:database:create
 php bin/console doctrine:migrations:migrate
-php bin/console doctrine:fixtures:load
+php bin/console doctrine:fixtures:load --append
 ```
 
 | Commande | Ce qu'elle fait |
 |---|---|
+| `doctrine:database:drop` | Supprime la base `finelle` si elle existe (on repart de zéro) |
 | `doctrine:database:create` | Crée la base de données vide `finelle` dans MySQL |
 | `doctrine:migrations:migrate` | Exécute les scripts SQL du dossier `migrations/` : crée toutes les tables : utilisateurs, départements, signatures, demandes, visas, historique, notifications, journal d'audit (répondez `yes` si on vous le demande) |
-| `doctrine:fixtures:load` | Vide les tables et les remplit avec les données de démonstration : 6 départements, 14 utilisateurs avec leur signature et 6 demandes à différentes étapes du circuit (répondez `yes`) |
+| `doctrine:fixtures:load --append` | Remplit les tables avec les données de démonstration : les départements de Fin'Elle et leur responsable (N+1), 16 utilisateurs avec leur signature et 6 demandes à différentes étapes du circuit |
 
 Vous pouvez voir les tables dans **phpMyAdmin** : page WebStart de MAMP → Tools → phpMyAdmin → base `finelle`.
 
@@ -197,7 +199,7 @@ php bin/console doctrine:migrations:migrate
 
 La seconde crée seulement les nouvelles tables, sans toucher aux données existantes.
 
-Pour repartir de données de démonstration propres, relancez `composer base`. Attention : la commande vide les tables avant de les remplir.
+Pour repartir de données de démonstration propres, relancez `composer base`. Attention : la commande **supprime toute la base** avant de la recréer.
 
 ### D'où viennent `composer start` et `composer base` ?
 
@@ -209,9 +211,10 @@ Elles sont déclarées dans le fichier `composer.json`, dans la partie `scripts`
     "@php -S localhost:8000 -t public"
 ],
 "base": [
-    "@php bin/console doctrine:database:create --if-not-exists",
+    "@php bin/console doctrine:database:drop --force --if-exists",
+    "@php bin/console doctrine:database:create",
     "@php bin/console doctrine:migrations:migrate --no-interaction",
-    "@php bin/console doctrine:fixtures:load --no-interaction"
+    "@php bin/console doctrine:fixtures:load --append --no-interaction"
 ]
 ```
 

@@ -136,11 +136,11 @@ Le serveur web doit pouvoir écrire dans `var/` : cache, journaux et surtout **`
 ## 7. Premiers pas après l'installation
 
 1. Se connecter avec le compte administrateur et enregistrer sa signature (3 essais).
-2. **Administration > Départements** : créer les départements.
+2. **Administration > Départements** : les 10 départements de Fin'Elle sont déjà créés par la migration. Pour chacun, choisissez son **responsable** (le N+1 de tous ses membres) dès qu'il a créé son compte, puis indiquez dans la fiche de chaque responsable **son propre N+1** (par exemple la DG). Ajoutez un département « Direction Générale » si besoin.
 3. Demander aux collaborateurs de créer leur compte (page « Créer un compte »), ou les accompagner.
-4. **Administration > Utilisateurs > Modifier** pour chacun : rôle (Manager, RAF/HF, CFO, DG, Comptabilité), N+1, case **Membre de Facilities** pour l'équipe Facilities, ouverture du **compte menues dépenses** si besoin.
+4. **Administration > Utilisateurs > Modifier** pour chacun : rôle (Manager, RAF/HF, CFO, DG, Comptabilité), case **Membre de Facilities** pour l'équipe Facilities, ouverture du **compte menues dépenses** si besoin.
 
-Il faut au minimum un compte actif pour chacun des rôles RAF/HF, CFO, DG et Comptabilité, et au moins un membre de Facilities, sinon les demandes resteront bloquées à l'étape correspondante.
+Un collaborateur dont le département n'a pas de responsable ne peut pas encore créer de FED. Il faut aussi au minimum un compte actif pour chacun des rôles RAF/HF, CFO, DG et Comptabilité, et au moins un membre de Facilities, sinon les demandes resteront bloquées à l'étape correspondante.
 
 ---
 

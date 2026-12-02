@@ -16,6 +16,10 @@ class Departement
     #[ORM\Column(length: 100, unique: true)]
     private string $nom = '';
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Utilisateur $responsable = null;
+
     public function __construct(string $nom = '')
     {
         $this->nom = $nom;
@@ -34,6 +38,18 @@ class Departement
     public function setNom(string $nom): static
     {
         $this->nom = $nom;
+
+        return $this;
+    }
+
+    public function getResponsable(): ?Utilisateur
+    {
+        return $this->responsable;
+    }
+
+    public function setResponsable(?Utilisateur $responsable): static
+    {
+        $this->responsable = $responsable;
 
         return $this;
     }

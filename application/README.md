@@ -13,27 +13,31 @@ La maquette d'origine se trouve dans le dossier `../maquette` et n'est pas modif
 | `docs/03-etape-3-expliquee.md` | Étape 3 : connexion, création de compte et signature, code et explications |
 | `docs/04-changement-departement-explique.md` | Changement : le département remplace le service, le matricule disparaît |
 | `docs/05-circuit-complet-explique.md` | Étape 4 : le circuit complet (FED, N+1, RAF/HF, CFO, menue dépense, bon de commande, achat 72 h, PDF, notifications, administration), code et explications |
+| `docs/07-departements-et-n1-expliques.md` | Changement : liste des départements de Fin'Elle, le N+1 est le responsable du département |
 | `docs/06-mise-en-production.md` | Installer l'application sur le serveur de l'entreprise (mode production, secrets, Apache, sauvegardes) |
 
 ## Démarrage rapide
 
 ```bash
 composer install   # télécharge Symfony et les bibliothèques
-composer base      # crée la base, les tables et les données de démonstration
+composer base      # recrée la base de zéro, les tables et les données de démonstration
 composer start     # démarre le site sur http://localhost:8000 (Ctrl + C pour l'arrêter)
 ```
 
 Comptes de démonstration : `prenom.nom@cofina-demo.com`, mot de passe `demo2026` (par exemple `fatou.diallo@cofina-demo.com`). L'administratrice est `mireille.gbagbo@cofina-demo.com`. Les comptes de démonstration ont déjà une signature ; un compte créé avec « Créer un compte » enregistre la sienne à la première connexion.
 
-| Compte | Rôle dans le circuit |
-|---|---|
-| `fatou.diallo`, `awa.ndiaye`, `ibrahim.toure`, `eric.konan` | Demandeurs |
-| `serge.kouadio`, `nadia.cisse` | N+1 (managers) |
-| `carine.toro` | RAF/HF |
-| `regis.kouame` | CFO (et Direction Centrale sur la fiche de menues dépenses) |
-| `mariam.bamba` | Direction Générale |
-| `paul.yao` | Comptabilité |
-| `koffi.nguessan`, `fatou.diallo`, `serge.kouadio` | Membres de Facilities (achats) |
-| `mireille.gbagbo` | Administratrice |
+| Compte | Département | Rôle dans le circuit |
+|---|---|---|
+| `serge.kouadio` | FACILITIES (responsable) | N+1 de Fatou, Awa, Ibrahim, Koffi, Carine |
+| `fatou.diallo`, `awa.ndiaye`, `ibrahim.toure`, `koffi.nguessan` | FACILITIES | Demandeurs (Fatou, Koffi et Serge sont aussi membres de Facilities pour les achats) |
+| `carine.toro` | FACILITIES | RAF/HF |
+| `regis.kouame` | FINANCES ET COMPTABILITES (responsable) | CFO (et Direction Centrale sur la fiche de menues dépenses) |
+| `paul.yao` | FINANCES ET COMPTABILITES | Comptabilité |
+| `nadia.cisse` / `eric.konan` | CALL CENTER | Responsable / demandeur |
+| `adama.sanogo` / `aicha.traore` | CREDIT | Responsable / demandeuse |
+| `yves.brou` | IT (responsable) | Manager |
+| `aminata.kone` | OPERATION (OPS) (responsable) | Manager |
+| `mariam.bamba` | DIRECTION GÉNÉRALE | DG, et N+1 de tous les responsables |
+| `mireille.gbagbo` | IT | Administratrice |
 
 En production, voir `docs/06-mise-en-production.md` (commande `php bin/console app:creer-admin`).

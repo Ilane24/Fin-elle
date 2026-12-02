@@ -2,10 +2,6 @@
 
 {% block title %}{{ u.nomComplet }}{% endblock %}
 
-{% block javascripts %}
-    <script src="{{ asset('js/inscription.js') }}" defer></script>
-{% endblock %}
-
 {% block body %}
     <div class="page-head">
         <div>
@@ -36,7 +32,7 @@
             </div>
             <div class="champ">
                 <label for="departement">Département *</label>
-                <select class="input" id="departement" name="departement" data-filtre-departement>
+                <select class="input" id="departement" name="departement">
                     <option value="">Choisir…</option>
                     {% for dep in departements %}
                         <option value="{{ dep.id }}" {{ u.departement == dep ? 'selected' }}>{{ dep.nom }}</option>
@@ -45,15 +41,21 @@
                 {% if erreurs.departement is defined %}<span class="erreur">{{ erreurs.departement }}</span>{% endif %}
             </div>
             <div class="champ">
-                <label for="n1">Supérieur hiérarchique (N+1)</label>
-                <select class="input" id="n1" name="n1">
-                    <option value="">Aucun</option>
-                    {% for r in responsables|filter(r => r != u) %}
-                        <option value="{{ r.id }}" data-departement="{{ r.departement.id }}" {{ u.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }}</option>
-                    {% endfor %}
-                </select>
-                <span class="aide">Laisser vide signifie que la personne ne peut pas créer de FED.</span>
-                {% if erreurs.n1 is defined %}<span class="erreur">{{ erreurs.n1 }}</span>{% endif %}
+                {% if u.estResponsable %}
+                    <label for="n1">N+1 du responsable</label>
+                    <select class="input" id="n1" name="n1">
+                        <option value="">Aucun</option>
+                        {% for r in responsables|filter(r => r != u) %}
+                            <option value="{{ r.id }}" {{ u.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
+                        {% endfor %}
+                    </select>
+                    <span class="aide">{{ u.prenom }} est responsable de son département : choisissez qui signe ses propres FED (par exemple la Direction Générale).</span>
+                    {% if erreurs.n1 is defined %}<span class="erreur">{{ erreurs.n1 }}</span>{% endif %}
+                {% else %}
+                    <span class="partie-libelle">N+1</span>
+                    <b>{{ u.n1 ? u.n1.nomComplet ~ ' (responsable du département)' : 'Aucun : le département n\'a pas de responsable' }}</b>
+                    <span class="aide">Le N+1 est le responsable du département. Il se change dans Administration › Départements.</span>
+                {% endif %}
             </div>
         </div>
 

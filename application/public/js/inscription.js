@@ -1,23 +1,18 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const departement = document.querySelector('[data-filtre-departement]');
-    const listes = [document.querySelector('#n1')];
-    const optionsParListe = new Map(listes.map((liste) => [liste, [...liste.querySelectorAll('option[data-departement]')]]));
+    const departement = document.querySelector('[data-departement]');
+    const n1 = document.getElementById('n1');
 
-    const filtrer = () => {
-        listes.forEach((liste) => {
-            const choixActuel = liste.value;
-            const options = optionsParListe.get(liste);
-            options.forEach((option) => option.remove());
-
-            const duDepartement = options.filter((option) => option.dataset.departement === departement.value);
-            duDepartement.forEach((option) => liste.append(option));
-
-            liste.value = duDepartement.some((option) => option.value === choixActuel) ? choixActuel : '';
-            liste.disabled = departement.value === '';
-            liste.options[0].textContent = departement.value === '' ? "Choisissez d'abord le département" : 'Choisir…';
-        });
+    const afficherN1 = () => {
+        const choix = departement.selectedOptions[0];
+        if (departement.value === '') {
+            n1.textContent = "Choisissez d'abord le département";
+        } else if (choix.dataset.responsable) {
+            n1.textContent = choix.dataset.responsable;
+        } else {
+            n1.textContent = "Pas encore de responsable : l'administrateur en désignera un.";
+        }
     };
 
-    departement.addEventListener('change', filtrer);
-    filtrer();
+    departement.addEventListener('change', afficherN1);
+    afficherN1();
 });

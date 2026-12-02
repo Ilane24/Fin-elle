@@ -210,19 +210,28 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getN1(): ?Utilisateur
     {
+        if ($this->estResponsable()) {
+            return $this->n1;
+        }
+
+        return $this->departement?->getResponsable();
+    }
+
+    public function getN1DuResponsable(): ?Utilisateur
+    {
         return $this->n1;
     }
 
-    public function setN1(?Utilisateur $n1): static
+    public function setN1DuResponsable(?Utilisateur $n1): static
     {
         $this->n1 = $n1;
 
         return $this;
     }
 
-    public function isN1DuMemeDepartement(): bool
+    public function estResponsable(): bool
     {
-        return $this->n1 !== null && $this->n1->getDepartement() === $this->getDepartement();
+        return $this->departement !== null && $this->departement->getResponsable() === $this;
     }
 
     public function hasCompteMenuesDepenses(): bool

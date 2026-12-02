@@ -77,8 +77,8 @@ class DemandeController extends AbstractController
     public function nouvelle(Request $request): Response
     {
         $utilisateur = $this->utilisateur();
-        if (!$utilisateur->isN1DuMemeDepartement()) {
-            $this->addFlash('error', "Aucun N+1 de votre département ne vous est attribué : contactez l'administrateur.");
+        if ($utilisateur->getN1() === null) {
+            $this->addFlash('error', "Votre département n'a pas encore de responsable (N+1) : contactez l'administrateur.");
 
             return $this->redirectToRoute('accueil');
         }
@@ -241,8 +241,8 @@ class DemandeController extends AbstractController
                     $erreurs['fichierProforma'] = $erreurFichier;
                 }
             }
-            if (!$utilisateur->isN1DuMemeDepartement()) {
-                $erreurs['formulaire'] = "Votre N+1 n'appartient pas à votre département : contactez l'administrateur.";
+            if ($utilisateur->getN1() === null) {
+                $erreurs['formulaire'] = "Votre département n'a pas encore de responsable (N+1) : contactez l'administrateur.";
             } else {
                 $demande->n1 = $utilisateur->getN1();
             }

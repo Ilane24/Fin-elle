@@ -6,7 +6,7 @@
     <div class="page-head">
         <div>
             <h1>Départements</h1>
-            <p class="muted">Chaque utilisateur appartient à un département ; son N+1 doit appartenir au même département.</p>
+            <p class="muted">Chaque département a un responsable : c'est le N+1 de tous ses membres, qui signe leurs FED.</p>
         </div>
     </div>
 
@@ -19,12 +19,37 @@
 
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Département</th><th class="num">Utilisateurs</th></tr></thead>
+            <thead><tr><th>Département</th><th>Responsable (N+1 du département)</th><th>N+1 du responsable</th><th class="num">Membres</th><th></th></tr></thead>
             <tbody>
             {% for dep in departements %}
-                <tr><td>{{ dep.nom }}</td><td class="num">{{ effectifs[dep.id] }}</td></tr>
+                <tr>
+                    <td><input class="input champ-departement" name="nom" form="dep{{ dep.id }}" value="{{ dep.nom }}" maxlength="100"></td>
+                    <td class="pile-serree">
+                        <select class="input" name="responsable" form="dep{{ dep.id }}">
+                            <option value="">— Aucun —</option>
+                            {% for u in membres[dep.id] %}
+                                <option value="{{ u.id }}" {{ dep.responsable == u ? 'selected' }}>{{ u.nomComplet }} – {{ u.fonction }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if not dep.responsable %}<span><span class="badge b-warning">À désigner</span></span>{% endif %}
+                    </td>
+                    <td>
+                        {% if dep.responsable %}
+                            {{ dep.responsable.n1 ? dep.responsable.n1.nomComplet : '—' }}
+                            <a href="{{ path('utilisateur_modifier', {id: dep.responsable.id}) }}" class="petit">modifier</a>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td class="num">{{ membres[dep.id]|length }}</td>
+                    <td>
+                        <form method="post" id="dep{{ dep.id }}" action="{{ path('departement_modifier', {id: dep.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('departement' ~ dep.id) }}">
+                            <button class="btn btn-ghost btn-petit">Enregistrer</button>
+                        </form>
+                    </td>
+                </tr>
             {% endfor %}
             </tbody>
         </table>
     </div>
+    <p class="aide">Le responsable est choisi parmi les membres actifs du département. Si c'était un simple demandeur, il devient automatiquement Manager.</p>
 {% endblock %}

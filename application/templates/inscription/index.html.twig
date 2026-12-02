@@ -53,24 +53,18 @@
             </div>
             <div class="champ">
                 <label for="departement">Département *</label>
-                <select class="input" id="departement" name="departement" data-filtre-departement>
+                <select class="input" id="departement" name="departement" data-departement>
                     <option value="">Choisir…</option>
                     {% for d in departements %}
-                        <option value="{{ d.id }}" {{ (saisie.departement ?? '') == d.id ? 'selected' }}>{{ d.nom }}</option>
+                        <option value="{{ d.id }}" data-responsable="{{ d.responsable ? d.responsable.nomComplet ~ ' – ' ~ d.responsable.fonction }}" {{ (saisie.departement ?? '') == d.id ? 'selected' }}>{{ d.nom }}</option>
                     {% endfor %}
                 </select>
                 {{ f.erreur(erreurs, 'departement') }}
             </div>
             <div class="champ pleine-largeur">
-                <label for="n1">Supérieur hiérarchique (N+1) *</label>
-                <select class="input" id="n1" name="n1">
-                    <option value="">Choisissez d'abord le département</option>
-                    {% for r in responsables %}
-                        <option value="{{ r.id }}" data-departement="{{ r.departement.id }}" {{ (saisie.n1 ?? '') == r.id ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }}</option>
-                    {% endfor %}
-                </select>
-                {{ f.erreur(erreurs, 'n1') }}
-                <span class="aide">Seuls les responsables de votre département peuvent signer vos FED.</span>
+                <span class="partie-libelle">Supérieur hiérarchique (N+1)</span>
+                <b id="n1">Choisissez d'abord le département</b>
+                <span class="aide">Votre N+1 est le responsable du département choisi : c'est lui qui signera vos FED.</span>
             </div>
             <div class="champ">
                 <label for="motDePasse">Mot de passe *</label>

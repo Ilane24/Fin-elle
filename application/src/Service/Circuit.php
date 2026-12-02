@@ -31,7 +31,7 @@ class Circuit
         }
 
         return match ($d->statut) {
-            'attente_n1' => $u === $d->n1 && $u->getDepartement() === $d->demandeur->getDepartement(),
+            'attente_n1' => $u === $d->n1 && $u === $d->demandeur->getN1(),
             'attente_raf', 'md_raf' => $u->getRole() === 'ROLE_RAF',
             'attente_cfo', 'md_dc' => $u->getRole() === 'ROLE_CFO',
             'md_dg' => $u->getRole() === 'ROLE_DG',
@@ -254,6 +254,24 @@ class Circuit
         $this->noter($d, $compta, sprintf('Fiche de menues dépenses visée par la Comptabilité (N° %s), demande clôturée', $d->comptaNumero));
         $this->notificateur->notifier($d->demandeur, $d, sprintf('Votre menue dépense %s est clôturée.', $d->reference));
         $this->em->flush();
+    }
+
+    public function reattribuerN1(array $demandeurs, Utilisateur $administrateur): int
+    {
+        $nombre = 0;
+        foreach ($this->demandes->findBy(['statut' => 'attente_n1', 'demandeur' => $demandeurs]) as $d) {
+            $nouveau = $d->demandeur->getN1();
+            if ($nouveau === null || $nouveau === $d->n1) {
+                continue;
+            }
+            $d->n1 = $nouveau;
+            $this->noter($d, $administrateur, sprintf('Nouveau N+1 : %s (changement de responsable du département)', $nouveau->getNomComplet()));
+            $this->notificateur->notifier($nouveau, $d, sprintf('La FED %s de %s attend votre validation.', $d->reference, $d->demandeur->getNomComplet()));
+            ++$nombre;
+        }
+        $this->em->flush();
+
+        return $nombre;
     }
 
     public function estIntegre(Visa $visa): bool

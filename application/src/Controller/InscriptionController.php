@@ -32,7 +32,6 @@ class InscriptionController extends AbstractController
         if ($request->isMethod('POST')) {
             $champ = fn (string $nom): string => trim((string) ($saisie[$nom] ?? ''));
             $departement = $departements->find((int) $champ('departement'));
-            $n1 = $utilisateurs->find((int) $champ('n1'));
             $email = mb_strtolower($champ('email'));
 
             if (!$this->isCsrfTokenValid('inscription', $champ('_token'))) {
@@ -57,9 +56,6 @@ class InscriptionController extends AbstractController
             if (!$departement) {
                 $erreurs['departement'] = 'Choisissez votre département.';
             }
-            if (!$n1 || !$departement || $n1->getDepartement() !== $departement || $n1->getRole() === 'ROLE_DEMANDEUR') {
-                $erreurs['n1'] = 'Choisissez un N+1 de votre département.';
-            }
             if (!preg_match('/^(?=.*\d).{8,}$/', $champ('motDePasse'))) {
                 $erreurs['motDePasse'] = '8 caractères minimum, dont au moins 1 chiffre.';
             } elseif ($champ('motDePasse') !== $champ('confirmation')) {
@@ -75,7 +71,6 @@ class InscriptionController extends AbstractController
                     ->setEmail($email)
                     ->setFonction($champ('fonction'))
                     ->setDepartement($departement)
-                    ->setN1($n1)
                     ->setMotDePasse($hasher->hashPassword($utilisateur, $champ('motDePasse')));
                 if (isset($saisie['compteMenuesDepenses'])) {
                     $utilisateur->ouvrirCompteMenuesDepenses($utilisateurs->prochainNumeroCompteMd());
@@ -85,7 +80,9 @@ class InscriptionController extends AbstractController
                 $em->flush();
 
                 $security->login($utilisateur, 'form_login', 'main');
-                $this->addFlash('success', 'Compte créé. Enregistrez maintenant votre signature.');
+                $this->addFlash('success', $departement->getResponsable()
+                    ? 'Compte créé. Enregistrez maintenant votre signature.'
+                    : "Compte créé. Votre département n'a pas encore de responsable (N+1) : l'administrateur doit en désigner un avant votre première FED.");
 
                 return $this->redirectToRoute('signature');
             }
@@ -93,7 +90,6 @@ class InscriptionController extends AbstractController
 
         return $this->render('inscription/index.html.twig', [
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
-            'responsables' => $utilisateurs->findResponsables(),
             'saisie' => $saisie,
             'erreurs' => $erreurs,
             'domaine' => $domaine,

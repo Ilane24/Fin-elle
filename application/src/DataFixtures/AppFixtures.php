@@ -17,29 +17,37 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 class AppFixtures extends Fixture
 {
     private const DEPARTEMENTS = [
-        'ADMINISTRATION & LOGISTIQUE',
-        'FINANCE & COMPTABILITÉ',
+        'IT (Informatique Technology)',
+        'OPERATION (OPS)',
+        'FINANCES ET COMPTABILITES',
+        'FACILITIES',
+        'CALL CENTER',
+        'CREDIT',
+        'CONTROLE INTERNE',
+        'REMEDIATION',
+        'REMEDIAL',
+        'RECOUVREMENT AMIABLE',
         'DIRECTION GÉNÉRALE',
-        'RESSOURCES HUMAINES',
-        "SYSTÈMES D'INFORMATION",
-        'COMMERCIAL',
     ];
 
+    // [identifiant, prénom, nom, fonction, département, rôle, responsable du département ?, N+1 du responsable, compte menues dépenses]
     private const UTILISATEURS = [
-        ['mireille.gbagbo', 'Mireille', 'Gbagbo', 'Directrice administrative', 'ADMINISTRATION & LOGISTIQUE', 'ROLE_ADMIN', null, null],
-        ['regis.kouame', 'Régis', 'Kouamé', 'Directeur Financier et Comptable', 'FINANCE & COMPTABILITÉ', 'ROLE_CFO', null, null],
-        ['mariam.bamba', 'Mariam Yenita', 'Bamba', 'Directrice Générale', 'DIRECTION GÉNÉRALE', 'ROLE_DG', null, null],
-        ['aminata.kone', 'Aminata', 'Koné', 'Responsable Ressources Humaines', 'RESSOURCES HUMAINES', 'ROLE_MANAGER', null, null],
-        ['yves.brou', 'Yves', 'Brou', 'Responsable Informatique', "SYSTÈMES D'INFORMATION", 'ROLE_MANAGER', null, null],
-        ['nadia.cisse', 'Nadia', 'Cissé', 'Directrice Commerciale', 'COMMERCIAL', 'ROLE_MANAGER', null, null],
-        ['serge.kouadio', 'Serge', 'Kouadio', 'Responsable Facilities', 'ADMINISTRATION & LOGISTIQUE', 'ROLE_MANAGER', 'mireille.gbagbo', 'CMD-2026-003'],
-        ['carine.toro', 'Carine', 'Toro', 'Responsable Achats et Moyens Généraux', 'ADMINISTRATION & LOGISTIQUE', 'ROLE_RAF', 'mireille.gbagbo', null],
-        ['paul.yao', 'Paul', 'Yao', 'Comptable', 'FINANCE & COMPTABILITÉ', 'ROLE_COMPTA', 'regis.kouame', null],
-        ['fatou.diallo', 'Fatou', 'Diallo', 'Assistante Facilities', 'ADMINISTRATION & LOGISTIQUE', 'ROLE_DEMANDEUR', 'serge.kouadio', 'CMD-2026-001'],
-        ['awa.ndiaye', 'Awa', 'Ndiaye', 'Technicienne maintenance', 'ADMINISTRATION & LOGISTIQUE', 'ROLE_DEMANDEUR', 'serge.kouadio', null],
-        ['ibrahim.toure', 'Ibrahim', 'Touré', 'Chef de la sécurité', 'ADMINISTRATION & LOGISTIQUE', 'ROLE_DEMANDEUR', 'serge.kouadio', 'CMD-2026-002'],
-        ['koffi.nguessan', 'Koffi', "N'Guessan", 'Agent logistique (achats)', 'ADMINISTRATION & LOGISTIQUE', 'ROLE_DEMANDEUR', 'serge.kouadio', null],
-        ['eric.konan', 'Éric', 'Konan', 'Chargé de clientèle', 'COMMERCIAL', 'ROLE_DEMANDEUR', 'nadia.cisse', null],
+        ['mariam.bamba', 'Mariam Yenita', 'Bamba', 'Directrice Générale', 'DIRECTION GÉNÉRALE', 'ROLE_DG', true, null, null],
+        ['mireille.gbagbo', 'Mireille', 'Gbagbo', "Administratrice de l'application", 'IT (Informatique Technology)', 'ROLE_ADMIN', false, null, null],
+        ['yves.brou', 'Yves', 'Brou', 'Responsable IT', 'IT (Informatique Technology)', 'ROLE_MANAGER', true, 'mariam.bamba', null],
+        ['aminata.kone', 'Aminata', 'Koné', 'Responsable des Opérations', 'OPERATION (OPS)', 'ROLE_MANAGER', true, 'mariam.bamba', null],
+        ['regis.kouame', 'Régis', 'Kouamé', 'Directeur Financier et Comptable', 'FINANCES ET COMPTABILITES', 'ROLE_CFO', true, 'mariam.bamba', null],
+        ['paul.yao', 'Paul', 'Yao', 'Comptable', 'FINANCES ET COMPTABILITES', 'ROLE_COMPTA', false, null, null],
+        ['serge.kouadio', 'Serge', 'Kouadio', 'Responsable Facilities', 'FACILITIES', 'ROLE_MANAGER', true, 'mariam.bamba', 'CMD-2026-003'],
+        ['carine.toro', 'Carine', 'Toro', 'Responsable Achats et Moyens Généraux', 'FACILITIES', 'ROLE_RAF', false, null, null],
+        ['fatou.diallo', 'Fatou', 'Diallo', 'Assistante Facilities', 'FACILITIES', 'ROLE_DEMANDEUR', false, null, 'CMD-2026-001'],
+        ['awa.ndiaye', 'Awa', 'Ndiaye', 'Technicienne maintenance', 'FACILITIES', 'ROLE_DEMANDEUR', false, null, null],
+        ['ibrahim.toure', 'Ibrahim', 'Touré', 'Chef de la sécurité', 'FACILITIES', 'ROLE_DEMANDEUR', false, null, 'CMD-2026-002'],
+        ['koffi.nguessan', 'Koffi', "N'Guessan", 'Agent logistique (achats)', 'FACILITIES', 'ROLE_DEMANDEUR', false, null, null],
+        ['nadia.cisse', 'Nadia', 'Cissé', 'Responsable Call Center', 'CALL CENTER', 'ROLE_MANAGER', true, 'mariam.bamba', null],
+        ['eric.konan', 'Éric', 'Konan', 'Téléconseiller', 'CALL CENTER', 'ROLE_DEMANDEUR', false, null, null],
+        ['adama.sanogo', 'Adama', 'Sanogo', 'Responsable Crédit', 'CREDIT', 'ROLE_MANAGER', true, 'mariam.bamba', null],
+        ['aicha.traore', 'Aïcha', 'Traoré', 'Analyste crédit', 'CREDIT', 'ROLE_DEMANDEUR', false, null, null],
     ];
 
     private const FACILITIES = ['serge.kouadio', 'fatou.diallo', 'koffi.nguessan'];
@@ -57,12 +65,12 @@ class AppFixtures extends Fixture
     {
         $departements = [];
         foreach (self::DEPARTEMENTS as $nom) {
-            $departements[$nom] = new Departement($nom);
+            $departements[$nom] = $manager->getRepository(Departement::class)->findOneBy(['nom' => $nom]) ?? new Departement($nom);
             $manager->persist($departements[$nom]);
         }
 
         $utilisateurs = [];
-        foreach (self::UTILISATEURS as [$identifiant, $prenom, $nom, $fonction, $departement, $role, $n1, $compteMd]) {
+        foreach (self::UTILISATEURS as [$identifiant, $prenom, $nom, $fonction, $departement, $role, $responsable, $n1, $compteMd]) {
             $utilisateur = new Utilisateur();
             $utilisateur
                 ->setPrenom($prenom)
@@ -71,14 +79,21 @@ class AppFixtures extends Fixture
                 ->setFonction($fonction)
                 ->setDepartement($departements[$departement])
                 ->setRole($role)
-                ->setN1($n1 ? $utilisateurs[$n1] : null)
+                ->setFacilities(in_array($identifiant, self::FACILITIES, true))
                 ->setMotDePasse($this->hasher->hashPassword($utilisateur, 'demo2026'));
             if ($compteMd) {
                 $utilisateur->ouvrirCompteMenuesDepenses($compteMd);
             }
-            $utilisateur->setFacilities(in_array($identifiant, self::FACILITIES, true));
+            if ($responsable) {
+                $departements[$departement]->setResponsable($utilisateur);
+            }
             $manager->persist($utilisateur);
             $utilisateurs[$identifiant] = $utilisateur;
+        }
+        foreach (self::UTILISATEURS as [$identifiant, , , , , , , $n1]) {
+            if ($n1) {
+                $utilisateurs[$identifiant]->setN1DuResponsable($utilisateurs[$n1]);
+            }
         }
 
         $manager->flush();

@@ -295,3 +295,6 @@ td.num, th.num { text-align: right; }
 .vide { padding: 24px; text-align: center; color: var(--text-muted); }
 .case { display: flex; gap: 8px; align-items: center; font-weight: 500; }
 .case input { accent-color: var(--accent); width: 16px; height: 16px; }
+.champ > .partie-libelle { font-size: 13px; font-weight: 600; }
+.champ-departement { min-width: 260px; }
+.pile-serree { display: grid; gap: 6px; }

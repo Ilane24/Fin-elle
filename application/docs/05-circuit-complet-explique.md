@@ -4,6 +4,8 @@ Cette étape rend l'application **prête à l'emploi** : un collaborateur rempli
 
 Comme pour les étapes précédentes, chaque fichier est donné **en entier**, puis expliqué juste en dessous.
 
+> Mise à jour : le N+1 est désormais le **responsable du département**. Le code ci-dessous est à jour ; le détail de ce changement est expliqué dans `07-departements-et-n1-expliques.md`.
+
 ---
 
 ## 0. Vue d'ensemble
@@ -14,7 +16,7 @@ Comme pour les étapes précédentes, chaque fichier est donné **en entier**, p
 Demandeur remplit et signe la FED
         │
         ▼
-N+1 (même département) ── valide (1 clic = signature) ──┐      ou rejette (motif) → le demandeur corrige et renvoie
+N+1 (responsable du département) ── valide (1 clic = signature) ──┐      ou rejette (motif) → le demandeur corrige et renvoie
         ▼                                                │
 RAF/HF ── valide (réserve facultative) ou retourne au N+1
         ▼
@@ -778,7 +780,7 @@ class Circuit
         }
 
         return match ($d->statut) {
-            'attente_n1' => $u === $d->n1 && $u->getDepartement() === $d->demandeur->getDepartement(),
+            'attente_n1' => $u === $d->n1 && $u === $d->demandeur->getN1(),
             'attente_raf', 'md_raf' => $u->getRole() === 'ROLE_RAF',
             'attente_cfo', 'md_dc' => $u->getRole() === 'ROLE_CFO',
             'md_dg' => $u->getRole() === 'ROLE_DG',
@@ -1003,6 +1005,24 @@ class Circuit
         $this->em->flush();
     }
 
+    public function reattribuerN1(array $demandeurs, Utilisateur $administrateur): int
+    {
+        $nombre = 0;
+        foreach ($this->demandes->findBy(['statut' => 'attente_n1', 'demandeur' => $demandeurs]) as $d) {
+            $nouveau = $d->demandeur->getN1();
+            if ($nouveau === null || $nouveau === $d->n1) {
+                continue;
+            }
+            $d->n1 = $nouveau;
+            $this->noter($d, $administrateur, sprintf('Nouveau N+1 : %s (changement de responsable du département)', $nouveau->getNomComplet()));
+            $this->notificateur->notifier($nouveau, $d, sprintf('La FED %s de %s attend votre validation.', $d->reference, $d->demandeur->getNomComplet()));
+            ++$nombre;
+        }
+        $this->em->flush();
+
+        return $nombre;
+    }
+
     public function estIntegre(Visa $visa): bool
     {
         return hash_equals($visa->empreinte, $this->empreinte($visa));
@@ -1091,7 +1111,7 @@ C'est **le seul endroit** où une demande change d'étape. Chaque méthode suit 
 
 ### `estActeurAttendu()` : qui doit agir ?
 
-Le `match` lit le statut et répond oui ou non. Deux règles générales avant : **le demandeur ne valide jamais sa propre demande**, et un compte désactivé ne fait rien. Pour le N+1, on vérifie en plus qu'il est **toujours** du même département que le demandeur.
+Le `match` lit le statut et répond oui ou non. Deux règles générales avant : **le demandeur ne valide jamais sa propre demande**, et un compte désactivé ne fait rien. Pour le N+1, on vérifie en plus qu'il est **toujours** le N+1 actuel du demandeur (voir `07-departements-et-n1-expliques.md`).
 
 ### `peutVoir()` et `peutTirerPdf()`
 
@@ -1581,8 +1601,8 @@ class DemandeController extends AbstractController
     public function nouvelle(Request $request): Response
     {
         $utilisateur = $this->utilisateur();
-        if (!$utilisateur->isN1DuMemeDepartement()) {
-            $this->addFlash('error', "Aucun N+1 de votre département ne vous est attribué : contactez l'administrateur.");
+        if ($utilisateur->getN1() === null) {
+            $this->addFlash('error', "Votre département n'a pas encore de responsable (N+1) : contactez l'administrateur.");
 
             return $this->redirectToRoute('accueil');
         }
@@ -1745,8 +1765,8 @@ class DemandeController extends AbstractController
                     $erreurs['fichierProforma'] = $erreurFichier;
                 }
             }
-            if (!$utilisateur->isN1DuMemeDepartement()) {
-                $erreurs['formulaire'] = "Votre N+1 n'appartient pas à votre département : contactez l'administrateur.";
+            if ($utilisateur->getN1() === null) {
+                $erreurs['formulaire'] = "Votre département n'a pas encore de responsable (N+1) : contactez l'administrateur.";
             } else {
                 $demande->n1 = $utilisateur->getN1();
             }
@@ -1926,7 +1946,7 @@ class DemandeController extends AbstractController
 - La **référence de chaque pro-forma** est fabriquée par le serveur (`FED-2026-0007-PF1`) : le demandeur ne la saisit pas.
 - Le **montant estimé** est recalculé par le serveur (pro-forma la moins chère) : même si quelqu'un trafique la page, c'est le calcul du serveur qui compte.
 - `preg_replace('/\D/', '', …)` enlève tout ce qui n'est pas un chiffre : « 85 000 » devient « 85000 ».
-- Contrôles : objet de 5 caractères minimum, pro-forma 1 obligatoire, une ligne entamée doit être complète, menue dépense seulement avec un compte menues dépenses et sous le plafond, fichier valide si « Pro-forma : Oui », N+1 du même département.
+- Contrôles : objet de 5 caractères minimum, pro-forma 1 obligatoire, une ligne entamée doit être complète, menue dépense seulement avec un compte menues dépenses et sous le plafond, fichier valide si « Pro-forma : Oui », département doté d'un responsable (N+1).
 - En cas d'erreur, la page est réaffichée avec les valeurs saisies et les messages en rouge sous chaque champ.
 
 **`action()` : un seul point d'entrée pour tous les boutons**
@@ -1988,6 +2008,7 @@ namespace App\Controller;
 use App\Entity\Utilisateur;
 use App\Repository\DepartementRepository;
 use App\Repository\UtilisateurRepository;
+use App\Service\Circuit;
 use App\Service\Journal;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -2013,6 +2034,7 @@ class UtilisateurController extends AbstractController
         DepartementRepository $departements,
         EntityManagerInterface $em,
         Journal $journal,
+        Circuit $circuit,
     ): Response {
         $erreurs = [];
 
@@ -2020,6 +2042,7 @@ class UtilisateurController extends AbstractController
             $champ = fn (string $nom): string => trim((string) $request->request->get($nom, ''));
             $departement = $departements->find((int) $champ('departement'));
             $n1 = $champ('n1') !== '' ? $utilisateurs->find((int) $champ('n1')) : null;
+            $resteResponsable = $utilisateur->estResponsable() && $departement === $utilisateur->getDepartement();
 
             if (!$this->isCsrfTokenValid('utilisateur'.$utilisateur->getId(), $champ('_token'))) {
                 $erreurs['formulaire'] = 'Le formulaire a expiré. Recommencez.';
@@ -2029,24 +2052,27 @@ class UtilisateurController extends AbstractController
             }
             if (!isset(Utilisateur::ROLES[$champ('role')])) {
                 $erreurs['role'] = 'Choisissez un rôle.';
+            } elseif ($resteResponsable && $champ('role') === 'ROLE_DEMANDEUR') {
+                $erreurs['role'] = 'Cette personne est responsable de son département : désignez d\'abord un autre responsable.';
             }
             if ($departement === null) {
                 $erreurs['departement'] = 'Choisissez un département.';
             }
-            if ($n1 === $utilisateur) {
-                $erreurs['n1'] = 'Un utilisateur ne peut pas être son propre N+1.';
-            } elseif ($n1 !== null && ($n1->getDepartement() !== $departement || $n1->getRole() === 'ROLE_DEMANDEUR')) {
-                $erreurs['n1'] = 'Le N+1 doit être un responsable du même département.';
+            if ($resteResponsable && $n1 === $utilisateur) {
+                $erreurs['n1'] = 'Un responsable ne peut pas être son propre N+1.';
             }
             if ($utilisateur === $this->getUser() && ($champ('role') !== 'ROLE_ADMIN' || !$request->request->has('actif'))) {
                 $erreurs['role'] = 'Vous ne pouvez pas retirer vos propres droits d\'administrateur ni désactiver votre compte.';
             }
 
             if (!$erreurs) {
+                if ($utilisateur->estResponsable() && !$resteResponsable) {
+                    $utilisateur->getDepartement()->setResponsable(null);
+                }
                 $utilisateur->setFonction($champ('fonction'))
                     ->setRole($champ('role'))
                     ->setDepartement($departement)
-                    ->setN1($n1)
+                    ->setN1DuResponsable($resteResponsable ? $n1 : null)
                     ->setActif($request->request->has('actif'))
                     ->setFacilities($request->request->has('facilities'));
 
@@ -2058,6 +2084,7 @@ class UtilisateurController extends AbstractController
 
                 $em->flush();
                 $journal->noter('Modification du compte utilisateur', $utilisateur->getEmail());
+                $circuit->reattribuerN1([$utilisateur], $this->getUser());
                 $this->addFlash('success', sprintf('Le compte de %s a été mis à jour.', $utilisateur->getNomComplet()));
 
                 return $this->redirectToRoute('utilisateurs');
@@ -2076,13 +2103,13 @@ class UtilisateurController extends AbstractController
 ```
 
 
-L'administrateur modifie la fonction, le rôle, le département, le N+1, et coche :
+L'administrateur modifie la fonction, le rôle, le département (et, pour un responsable, son propre N+1), et coche :
 
 - **Compte actif** : décoché = la personne ne peut plus se connecter (ses anciennes signatures restent valables) ;
 - **Membre de Facilities** : la personne voit « Achats à traiter », confirme les achats et tire la FED finale ;
 - **Compte menues dépenses** : un numéro `CMD-2026-00X` est attribué à la première ouverture et conservé si on le ferme puis le rouvre.
 
-Règles vérifiées : N+1 du même département et responsable, pas son propre N+1, et l'administrateur ne peut pas se retirer ses propres droits (sinon plus personne ne pourrait administrer).
+Règles vérifiées : le N+1 d'un responsable n'est pas lui-même, un responsable ne redevient pas simple demandeur, et l'administrateur ne peut pas se retirer ses propres droits (sinon plus personne ne pourrait administrer).
 
 ### `AdministrationController` : départements et journal
 
@@ -2095,6 +2122,7 @@ use App\Entity\Departement;
 use App\Repository\DepartementRepository;
 use App\Repository\JournalAuditRepository;
 use App\Repository\UtilisateurRepository;
+use App\Service\Circuit;
 use App\Service\Journal;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -2132,16 +2160,63 @@ class AdministrationController extends AbstractController
             }
         }
 
-        $effectifs = [];
+        $membres = [];
         foreach ($departements->findAll() as $departement) {
-            $effectifs[$departement->getId()] = $utilisateurs->count(['departement' => $departement]);
+            $membres[$departement->getId()] = $utilisateurs->findBy(['departement' => $departement, 'actif' => true], ['nom' => 'ASC']);
         }
 
         return $this->render('admin/departements.html.twig', [
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
-            'effectifs' => $effectifs,
+            'membres' => $membres,
             'erreur' => $erreur,
         ]);
+    }
+
+    #[Route('/departements/{id}', name: 'departement_modifier', methods: ['POST'])]
+    public function modifierDepartement(
+        Request $request,
+        Departement $departement,
+        DepartementRepository $departements,
+        UtilisateurRepository $utilisateurs,
+        EntityManagerInterface $em,
+        Journal $journal,
+        Circuit $circuit,
+    ): Response {
+        $nom = trim((string) $request->request->get('nom'));
+        $idResponsable = (string) $request->request->get('responsable');
+        $responsable = $idResponsable !== '' ? $utilisateurs->find((int) $idResponsable) : null;
+        $homonyme = $departements->findOneBy(['nom' => $nom]);
+
+        if (!$this->isCsrfTokenValid('departement'.$departement->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
+        } elseif (mb_strlen($nom) < 2 || ($homonyme && $homonyme !== $departement)) {
+            $this->addFlash('error', 'Nom de département vide ou déjà utilisé.');
+        } elseif ($responsable && ($responsable->getDepartement() !== $departement || !$responsable->isActif())) {
+            $this->addFlash('error', 'Le responsable doit être un membre actif de ce département.');
+        } else {
+            $ancien = $departement->getResponsable();
+            if ($ancien && $ancien !== $responsable) {
+                $ancien->setN1DuResponsable(null);
+            }
+            if ($responsable && $responsable->getRole() === 'ROLE_DEMANDEUR') {
+                $responsable->setRole('ROLE_MANAGER');
+            }
+            $departement->setNom($nom)->setResponsable($responsable);
+            $em->flush();
+            $journal->noter('Modification du département', $nom);
+            $reattribuees = $circuit->reattribuerN1($utilisateurs->findBy(['departement' => $departement]), $this->getUser());
+
+            $message = sprintf('Département « %s » enregistré.', $nom);
+            if ($reattribuees > 0) {
+                $message .= sprintf(' %d FED en attente transmise(s) au nouveau N+1.', $reattribuees);
+            }
+            if ($responsable && $responsable->getN1() === null) {
+                $message .= sprintf(' Indiquez maintenant le N+1 de %s (par exemple la Direction Générale) dans sa fiche utilisateur.', $responsable->getNomComplet());
+            }
+            $this->addFlash('success', $message);
+        }
+
+        return $this->redirectToRoute('departements');
     }
 
     #[Route('/journal', name: 'journal')]
@@ -2301,7 +2376,7 @@ Une **macro** est une petite fonction Twig réutilisable :
     <div class="page-head">
         <div>
             <h1>{{ correction ? 'Corriger la demande' : 'Nouvelle demande' }}</h1>
-            <p class="muted">Une fois signée, la fiche sera transmise à {{ moi.n1.nomComplet }} ({{ moi.n1.fonction }}, {{ moi.departement }}) pour validation.</p>
+            <p class="muted">Une fois signée, la fiche sera transmise à {{ moi.n1.nomComplet }} ({{ moi.n1.fonction }}, {{ moi.n1.departement }}) pour validation.</p>
         </div>
     </div>
 
@@ -3484,7 +3559,7 @@ class CreerAdminCommand extends Command
         $prenom = trim((string) $io->ask('Prénom'));
         $nom = trim((string) $io->ask('Nom'));
         $fonction = trim((string) $io->ask('Fonction', 'Administrateur'));
-        $nomDepartement = trim((string) $io->ask('Département', 'Direction des Systèmes d\'Information'));
+        $nomDepartement = trim((string) $io->ask('Département', 'IT (Informatique Technology)'));
         $motDePasse = (string) $io->askHidden('Mot de passe (8 caractères minimum, au moins un chiffre)');
         if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse) || $prenom === '' || $nom === '') {
             $io->error('Informations incomplètes ou mot de passe trop faible.');

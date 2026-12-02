@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Utilisateur;
 use App\Repository\DepartementRepository;
 use App\Repository\UtilisateurRepository;
+use App\Service\Circuit;
 use App\Service\Journal;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,6 +31,7 @@ class UtilisateurController extends AbstractController
         DepartementRepository $departements,
         EntityManagerInterface $em,
         Journal $journal,
+        Circuit $circuit,
     ): Response {
         $erreurs = [];
 
@@ -37,6 +39,7 @@ class UtilisateurController extends AbstractController
             $champ = fn (string $nom): string => trim((string) $request->request->get($nom, ''));
             $departement = $departements->find((int) $champ('departement'));
             $n1 = $champ('n1') !== '' ? $utilisateurs->find((int) $champ('n1')) : null;
+            $resteResponsable = $utilisateur->estResponsable() && $departement === $utilisateur->getDepartement();
 
             if (!$this->isCsrfTokenValid('utilisateur'.$utilisateur->getId(), $champ('_token'))) {
                 $erreurs['formulaire'] = 'Le formulaire a expiré. Recommencez.';
@@ -46,24 +49,27 @@ class UtilisateurController extends AbstractController
             }
             if (!isset(Utilisateur::ROLES[$champ('role')])) {
                 $erreurs['role'] = 'Choisissez un rôle.';
+            } elseif ($resteResponsable && $champ('role') === 'ROLE_DEMANDEUR') {
+                $erreurs['role'] = 'Cette personne est responsable de son département : désignez d\'abord un autre responsable.';
             }
             if ($departement === null) {
                 $erreurs['departement'] = 'Choisissez un département.';
             }
-            if ($n1 === $utilisateur) {
-                $erreurs['n1'] = 'Un utilisateur ne peut pas être son propre N+1.';
-            } elseif ($n1 !== null && ($n1->getDepartement() !== $departement || $n1->getRole() === 'ROLE_DEMANDEUR')) {
-                $erreurs['n1'] = 'Le N+1 doit être un responsable du même département.';
+            if ($resteResponsable && $n1 === $utilisateur) {
+                $erreurs['n1'] = 'Un responsable ne peut pas être son propre N+1.';
             }
             if ($utilisateur === $this->getUser() && ($champ('role') !== 'ROLE_ADMIN' || !$request->request->has('actif'))) {
                 $erreurs['role'] = 'Vous ne pouvez pas retirer vos propres droits d\'administrateur ni désactiver votre compte.';
             }
 
             if (!$erreurs) {
+                if ($utilisateur->estResponsable() && !$resteResponsable) {
+                    $utilisateur->getDepartement()->setResponsable(null);
+                }
                 $utilisateur->setFonction($champ('fonction'))
                     ->setRole($champ('role'))
                     ->setDepartement($departement)
-                    ->setN1($n1)
+                    ->setN1DuResponsable($resteResponsable ? $n1 : null)
                     ->setActif($request->request->has('actif'))
                     ->setFacilities($request->request->has('facilities'));
 
@@ -75,6 +81,7 @@ class UtilisateurController extends AbstractController
 
                 $em->flush();
                 $journal->noter('Modification du compte utilisateur', $utilisateur->getEmail());
+                $circuit->reattribuerN1([$utilisateur], $this->getUser());
                 $this->addFlash('success', sprintf('Le compte de %s a été mis à jour.', $utilisateur->getNomComplet()));
 
                 return $this->redirectToRoute('utilisateurs');

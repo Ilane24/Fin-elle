@@ -6,6 +6,7 @@ use App\Entity\Departement;
 use App\Repository\DepartementRepository;
 use App\Repository\JournalAuditRepository;
 use App\Repository\UtilisateurRepository;
+use App\Service\Circuit;
 use App\Service\Journal;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,16 +44,63 @@ class AdministrationController extends AbstractController
             }
         }
 
-        $effectifs = [];
+        $membres = [];
         foreach ($departements->findAll() as $departement) {
-            $effectifs[$departement->getId()] = $utilisateurs->count(['departement' => $departement]);
+            $membres[$departement->getId()] = $utilisateurs->findBy(['departement' => $departement, 'actif' => true], ['nom' => 'ASC']);
         }
 
         return $this->render('admin/departements.html.twig', [
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
-            'effectifs' => $effectifs,
+            'membres' => $membres,
             'erreur' => $erreur,
         ]);
+    }
+
+    #[Route('/departements/{id}', name: 'departement_modifier', methods: ['POST'])]
+    public function modifierDepartement(
+        Request $request,
+        Departement $departement,
+        DepartementRepository $departements,
+        UtilisateurRepository $utilisateurs,
+        EntityManagerInterface $em,
+        Journal $journal,
+        Circuit $circuit,
+    ): Response {
+        $nom = trim((string) $request->request->get('nom'));
+        $idResponsable = (string) $request->request->get('responsable');
+        $responsable = $idResponsable !== '' ? $utilisateurs->find((int) $idResponsable) : null;
+        $homonyme = $departements->findOneBy(['nom' => $nom]);
+
+        if (!$this->isCsrfTokenValid('departement'.$departement->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
+        } elseif (mb_strlen($nom) < 2 || ($homonyme && $homonyme !== $departement)) {
+            $this->addFlash('error', 'Nom de département vide ou déjà utilisé.');
+        } elseif ($responsable && ($responsable->getDepartement() !== $departement || !$responsable->isActif())) {
+            $this->addFlash('error', 'Le responsable doit être un membre actif de ce département.');
+        } else {
+            $ancien = $departement->getResponsable();
+            if ($ancien && $ancien !== $responsable) {
+                $ancien->setN1DuResponsable(null);
+            }
+            if ($responsable && $responsable->getRole() === 'ROLE_DEMANDEUR') {
+                $responsable->setRole('ROLE_MANAGER');
+            }
+            $departement->setNom($nom)->setResponsable($responsable);
+            $em->flush();
+            $journal->noter('Modification du département', $nom);
+            $reattribuees = $circuit->reattribuerN1($utilisateurs->findBy(['departement' => $departement]), $this->getUser());
+
+            $message = sprintf('Département « %s » enregistré.', $nom);
+            if ($reattribuees > 0) {
+                $message .= sprintf(' %d FED en attente transmise(s) au nouveau N+1.', $reattribuees);
+            }
+            if ($responsable && $responsable->getN1() === null) {
+                $message .= sprintf(' Indiquez maintenant le N+1 de %s (par exemple la Direction Générale) dans sa fiche utilisateur.', $responsable->getNomComplet());
+            }
+            $this->addFlash('success', $message);
+        }
+
+        return $this->redirectToRoute('departements');
     }
 
     #[Route('/journal', name: 'journal')]
