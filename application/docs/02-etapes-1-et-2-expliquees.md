@@ -181,7 +181,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public const ROLES = [
         'ROLE_DEMANDEUR' => 'Demandeur',
         'ROLE_MANAGER' => 'Manager (N+1)',
-        'ROLE_RAF' => 'RAF/HF',
+        'ROLE_RAF' => 'RAL/HF',
         'ROLE_CFO' => 'CFO',
         'ROLE_DG' => 'Direction Générale',
         'ROLE_COMPTA' => 'Comptabilité',

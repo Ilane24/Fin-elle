@@ -7,10 +7,13 @@ use App\Repository\DepartementRepository;
 use App\Repository\UtilisateurRepository;
 use App\Service\Circuit;
 use App\Service\Journal;
+use App\Service\Responsables;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 class UtilisateurController extends AbstractController
@@ -21,6 +24,104 @@ class UtilisateurController extends AbstractController
         return $this->render('utilisateur/index.html.twig', [
             'utilisateurs' => $utilisateurs->findBy([], ['nom' => 'ASC']),
         ]);
+    }
+
+    #[Route('/utilisateurs/nouveau', name: 'utilisateur_nouveau')]
+    public function nouveau(
+        Request $request,
+        UtilisateurRepository $utilisateurs,
+        DepartementRepository $departements,
+        UserPasswordHasherInterface $hasher,
+        EntityManagerInterface $em,
+        Responsables $responsables,
+        Journal $journal,
+        #[Autowire('%env(APP_DOMAINE_EMAIL)%')] string $domaine,
+    ): Response {
+        $saisie = $request->request->all();
+        $erreurs = [];
+
+        if ($request->isMethod('POST')) {
+            $champ = fn (string $nom): string => trim((string) ($saisie[$nom] ?? ''));
+            $email = mb_strtolower($champ('email'));
+            $departement = $departements->find((int) $champ('departement'));
+            $estResponsable = isset($saisie['responsable']);
+            $n1 = $champ('n1') !== '' ? $utilisateurs->find((int) $champ('n1')) : null;
+
+            if (!$this->isCsrfTokenValid('utilisateur_nouveau', $champ('_token'))) {
+                $erreurs['formulaire'] = 'Le formulaire a expiré. Recommencez.';
+            }
+            foreach (['prenom' => 'Saisissez le prénom.', 'nom' => 'Saisissez le nom.', 'fonction' => 'Saisissez la fonction.'] as $nom => $message) {
+                if ($champ($nom) === '') {
+                    $erreurs[$nom] = $message;
+                }
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !str_ends_with($email, '@'.$domaine)) {
+                $erreurs['email'] = 'Saisissez une adresse @'.$domaine.'.';
+            } elseif ($utilisateurs->findOneBy(['email' => $email])) {
+                $erreurs['email'] = 'Un compte existe déjà avec cette adresse.';
+            }
+            if (!isset(Utilisateur::ROLES[$champ('role')])) {
+                $erreurs['role'] = 'Choisissez un rôle.';
+            }
+            if ($departement === null) {
+                $erreurs['departement'] = 'Choisissez un département.';
+            }
+
+            if (!$erreurs) {
+                $motDePasse = $this->motDePasseProvisoire();
+                $utilisateur = (new Utilisateur())
+                    ->setPrenom($champ('prenom'))
+                    ->setNom($champ('nom'))
+                    ->setEmail($email)
+                    ->setTelephone($champ('telephone') ?: null)
+                    ->setFonction($champ('fonction'))
+                    ->setRole($champ('role'))
+                    ->setDepartement($departement)
+                    ->setFacilities(isset($saisie['facilities']))
+                    ->setMotDePasseProvisoire(true);
+                $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse));
+                if (isset($saisie['compteMenuesDepenses'])) {
+                    $utilisateur->ouvrirCompteMenuesDepenses($utilisateurs->prochainNumeroCompteMd());
+                }
+                $em->persist($utilisateur);
+                $em->flush();
+
+                if ($estResponsable) {
+                    $responsables->designer($departement, $utilisateur, $this->getUser());
+                    $utilisateur->setN1DuResponsable($n1);
+                    $em->flush();
+                }
+                $journal->noter('Création d\'un compte par l\'administrateur', $email);
+
+                return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => true]);
+            }
+        }
+
+        return $this->render('utilisateur/nouveau.html.twig', [
+            'saisie' => $saisie,
+            'erreurs' => $erreurs,
+            'roles' => Utilisateur::ROLES,
+            'departements' => $departements->findBy([], ['nom' => 'ASC']),
+            'responsables' => $utilisateurs->findResponsables(),
+            'domaine' => $domaine,
+        ]);
+    }
+
+    #[Route('/utilisateurs/{id}/reinitialiser', name: 'utilisateur_reinitialiser', methods: ['POST'])]
+    public function reinitialiser(Request $request, Utilisateur $utilisateur, UserPasswordHasherInterface $hasher, EntityManagerInterface $em, Journal $journal): Response
+    {
+        if (!$this->isCsrfTokenValid('reinitialiser'.$utilisateur->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
+
+            return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
+        }
+
+        $motDePasse = $this->motDePasseProvisoire();
+        $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse))->setMotDePasseProvisoire(true);
+        $em->flush();
+        $journal->noter('Réinitialisation du mot de passe', $utilisateur->getEmail());
+
+        return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => false]);
     }
 
     #[Route('/utilisateurs/{id}', name: 'utilisateur_modifier', requirements: ['id' => '\d+'])]
@@ -95,5 +196,16 @@ class UtilisateurController extends AbstractController
             'roles' => Utilisateur::ROLES,
             'erreurs' => $erreurs,
         ]);
+    }
+
+    private function motDePasseProvisoire(): string
+    {
+        $lettres = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+        $motDePasse = 'Fin-';
+        for ($i = 0; $i < 6; ++$i) {
+            $motDePasse .= $lettres[random_int(0, strlen($lettres) - 1)];
+        }
+
+        return $motDePasse.random_int(10, 99);
     }
 }

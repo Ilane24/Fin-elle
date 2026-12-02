@@ -144,7 +144,7 @@ class DemandeController extends AbstractController
                 'valider-raf' => $this->executer(fn () => $this->circuit->validerRaf($demande, $utilisateur, $champ('reserve')), 'Validation (1) enregistrée et signée.'),
                 'retourner-n1' => $this->executerAvecMotif($champ('motif'), fn () => $this->circuit->retournerAuN1($demande, $utilisateur, $champ('motif')), 'FED retournée au N+1.'),
                 'valider-cfo' => $this->validerCfo($request, $demande, $utilisateur, $nombre('montant'), $champ('reserve')),
-                'retourner-raf' => $this->executerAvecMotif($champ('motif'), fn () => $this->circuit->retournerAuRaf($demande, $utilisateur, $champ('motif')), 'FED retournée au RAF/HF.'),
+                'retourner-raf' => $this->executerAvecMotif($champ('motif'), fn () => $this->circuit->retournerAuRaf($demande, $utilisateur, $champ('motif')), 'FED retournée au RAL/HF.'),
                 'signer-menue' => $this->executer(fn () => $this->circuit->signerFicheMenue($demande, $utilisateur), 'Fiche de menues dépenses signée.'),
                 'delivrer-bc' => $this->delivrerBc($request, $demande, $utilisateur),
                 'confirmer-achat' => $this->confirmerAchat($request, $demande, $utilisateur),
@@ -299,7 +299,7 @@ class DemandeController extends AbstractController
         }
         $this->circuit->validerCfo($d, $cfo, $proforma, $montant, $reserve);
 
-        return $d->estMenue() ? 'FED validée : la fiche de menues dépenses est transmise au RAF/HF.' : 'FED validée : le bon de commande est à établir par la Comptabilité.';
+        return $d->estMenue() ? 'FED validée : la fiche de menues dépenses est transmise au RAL/HF.' : 'FED validée : le bon de commande est à établir par la Comptabilité.';
     }
 
     private function delivrerBc(Request $request, Demande $d, Utilisateur $compta): string

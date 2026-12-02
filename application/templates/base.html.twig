@@ -26,6 +26,7 @@
             <span class="nav-label">Mon compte</span>
             <a href="{{ path('notifications') }}" class="nav-item {{ route == 'notifications' ? 'active' }}">Notifications</a>
             <a href="{{ path('signature') }}" class="nav-item {{ route == 'signature' ? 'active' }}">Ma signature</a>
+            <a href="{{ path('mot_de_passe') }}" class="nav-item {{ route == 'mot_de_passe' ? 'active' }}">Mon mot de passe</a>
             {% if is_granted('ROLE_ADMIN') %}
                 <span class="nav-label">Administration</span>
                 <a href="{{ path('utilisateurs') }}" class="nav-item {{ route in ['utilisateurs', 'utilisateur_modifier'] ? 'active' }}">Utilisateurs</a>

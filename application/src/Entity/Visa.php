@@ -13,9 +13,9 @@ class Visa
     public const NIVEAUX = [
         'demandeur' => 'FED · partie Demandeur',
         'n1' => 'FED · validation N+1',
-        'raf' => 'FED · validation (1) RAF/HF',
+        'raf' => 'FED · validation (1) RAL/HF',
         'cfo' => 'FED · validation (2) CFO',
-        'md_raf' => 'Menue dépense · RAF/HF',
+        'md_raf' => 'Menue dépense · RAL/HF',
         'md_dc' => 'Menue dépense · Direction Centrale',
         'md_dg' => 'Menue dépense · Direction Générale',
         'achat' => 'Achat · Facilities',

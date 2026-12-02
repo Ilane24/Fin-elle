@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Identifiants{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <h1>{{ nouveau ? 'Compte créé' : 'Mot de passe réinitialisé' }}</h1>
+            <p class="muted">{{ u.nomComplet }} · {{ u.roleLibelle }} · {{ u.departement }}{{ u.estResponsable ? ' · chef de département' }}</p>
+        </div>
+    </div>
+
+    <div class="card sans-survol signature-carte">
+        <div class="alert alert-warning">
+            <b>Notez ces identifiants maintenant : le mot de passe ne sera plus jamais affiché.</b>
+            <p>Transmettez-les à la personne. À sa première connexion, elle devra choisir son propre mot de passe, puis enregistrer sa signature.</p>
+        </div>
+        <div class="kv">
+            <div><span>Adresse de connexion</span><b>{{ url(u.estResponsableOuAdministration ? 'connexion_responsables' : 'connexion') }}</b></div>
+            <div><span>E-mail</span><b>{{ u.email }}</b></div>
+            <div><span>Mot de passe provisoire</span><b class="ref" style="font-size:16px">{{ motDePasse }}</b></div>
+        </div>
+        <div class="groupe-boutons">
+            <a href="{{ path('utilisateurs') }}" class="btn btn-primary">Retour à la liste</a>
+            <a href="{{ path('utilisateur_modifier', {id: u.id}) }}" class="btn btn-ghost">Voir le compte</a>
+        </div>
+    </div>
+{% endblock %}

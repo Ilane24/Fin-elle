@@ -1,6 +1,6 @@
 # Étape 4 expliquée : le circuit complet des demandes
 
-Cette étape rend l'application **prête à l'emploi** : un collaborateur remplit sa FED, elle passe par le N+1, le RAF/HF et le CFO, puis suit soit le chemin **menue dépense**, soit le chemin **bon de commande**, jusqu'à l'achat par Facilities et la clôture.
+Cette étape rend l'application **prête à l'emploi** : un collaborateur remplit sa FED, elle passe par le N+1, le RAL/HF et le CFO, puis suit soit le chemin **menue dépense**, soit le chemin **bon de commande**, jusqu'à l'achat par Facilities et la clôture.
 
 Comme pour les étapes précédentes, chaque fichier est donné **en entier**, puis expliqué juste en dessous.
 
@@ -18,12 +18,12 @@ Demandeur remplit et signe la FED
         ▼
 N+1 (responsable du département) ── valide (1 clic = signature) ──┐      ou rejette (motif) → le demandeur corrige et renvoie
         ▼                                                │
-RAF/HF ── valide (réserve facultative) ou retourne au N+1
+RAL/HF ── valide (réserve facultative) ou retourne au N+1
         ▼
-CFO ── choisit la pro-forma, fixe le montant ── ou retourne au RAF/HF
+CFO ── choisit la pro-forma, fixe le montant ── ou retourne au RAL/HF
         │
         ├── montant ≤ 250 000 et « menue dépense »
-        │       RAF/HF signe la fiche → Direction Centrale signe → DG signe si ≥ 150 001
+        │       RAL/HF signe la fiche → Direction Centrale signe → DG signe si ≥ 150 001
         │       → Facilities achète sous 72 h → Comptabilité vise → clôturée
         │
         └── sinon : bon de commande
@@ -35,7 +35,7 @@ CFO ── choisit la pro-forma, fixe le montant ── ou retourne au RAF/HF
 | Code | Signification | Qui doit agir |
 |---|---|---|
 | `attente_n1` | En attente du N+1 | Le N+1 du demandeur |
-| `attente_raf` | En attente du RAF/HF | Rôle RAF |
+| `attente_raf` | En attente du RAL/HF | Rôle RAF |
 | `attente_cfo` | En attente du CFO | Rôle CFO |
 | `md_raf`, `md_dc`, `md_dg` | Fiche de menues dépenses à signer | RAF, CFO (Direction Centrale), DG |
 | `md_achat`, `bc_achat` | Achat à effectuer sous 72 h | Un membre de Facilities |
@@ -163,9 +163,9 @@ class Demande
 
     public const STATUTS = [
         'attente_n1' => ['En attente N+1', 'b-warning'],
-        'attente_raf' => ['En attente RAF/HF', 'b-info'],
+        'attente_raf' => ['En attente RAL/HF', 'b-info'],
         'attente_cfo' => ['En attente CFO', 'b-info'],
-        'md_raf' => ['Menue dépense · RAF/HF', 'b-warning'],
+        'md_raf' => ['Menue dépense · RAL/HF', 'b-warning'],
         'md_dc' => ['Menue dépense · Direction Centrale', 'b-warning'],
         'md_dg' => ['Menue dépense · DG', 'b-warning'],
         'md_achat' => ['Achat · Facilities', 'b-info'],
@@ -432,9 +432,9 @@ class Visa
     public const NIVEAUX = [
         'demandeur' => 'FED · partie Demandeur',
         'n1' => 'FED · validation N+1',
-        'raf' => 'FED · validation (1) RAF/HF',
+        'raf' => 'FED · validation (1) RAL/HF',
         'cfo' => 'FED · validation (2) CFO',
-        'md_raf' => 'Menue dépense · RAF/HF',
+        'md_raf' => 'Menue dépense · RAL/HF',
         'md_dc' => 'Menue dépense · Direction Centrale',
         'md_dg' => 'Menue dépense · Direction Générale',
         'achat' => 'Achat · Facilities',
@@ -624,7 +624,7 @@ class JournalAudit
 ```
 
 
-- **Historique** : la frise affichée à droite d'une demande (« Validée par le N+1 », « Retournée au RAF/HF » + motif…).
+- **Historique** : la frise affichée à droite d'une demande (« Validée par le N+1 », « Retournée au RAL/HF » + motif…).
 - **Notification** : un message pour une personne, lu ou non lu. Le compteur rouge de la barre du haut compte les non lues.
 - **JournalAudit** : le registre de sécurité réservé à l'administrateur (connexions, échecs, validations, téléchargements de PDF…). L'utilisateur y est stocké **en texte** (son e-mail) : même si le compte est supprimé un jour, la trace reste lisible.
 
@@ -740,7 +740,7 @@ class NotificationRepository extends ServiceEntityRepository
 ```
 
 
-Renvoie le premier utilisateur actif ayant un rôle donné : sert à afficher le nom du RAF/HF, du CFO et du DG dans les cases « Nom-Prénom » de la FED.
+Renvoie le premier utilisateur actif ayant un rôle donné : sert à afficher le nom du RAL/HF, du CFO et du DG dans les cases « Nom-Prénom » de la FED.
 
 ---
 
@@ -869,7 +869,7 @@ class Circuit
         $d->dateRaf = new \DateTimeImmutable();
         $this->signer($d, 'raf', $raf, $reprise);
         $d->statut = 'attente_cfo';
-        $this->noter($d, $raf, $reprise ? 'Validation (1) RAF/HF : signature reprise automatiquement' : 'Validation (1) par le RAF/HF', $d->reserveRaf);
+        $this->noter($d, $raf, $reprise ? 'Validation (1) RAL/HF : signature reprise automatiquement' : 'Validation (1) par le RAL/HF', $d->reserveRaf);
         $this->notificateur->notifierRole('ROLE_CFO', $d, sprintf('La FED %s attend votre validation (2).', $d->reference));
         $this->em->flush();
         $this->repriseDesSignatures($d);
@@ -880,8 +880,8 @@ class Circuit
         $this->verifierActeur($d, $raf, 'attente_raf');
         $this->supprimerVisa($d, 'n1');
         $d->statut = 'attente_n1';
-        $this->noter($d, $raf, 'Retournée au N+1 par le RAF/HF', $motif);
-        $this->notificateur->notifier($d->n1, $d, sprintf('Le RAF/HF vous a retourné la FED %s.', $d->reference));
+        $this->noter($d, $raf, 'Retournée au N+1 par le RAL/HF', $motif);
+        $this->notificateur->notifier($d->n1, $d, sprintf('Le RAL/HF vous a retourné la FED %s.', $d->reference));
         $this->em->flush();
     }
 
@@ -920,7 +920,7 @@ class Circuit
         $d->reserveRaf = null;
         $d->dateRaf = null;
         $d->statut = 'attente_raf';
-        $this->noter($d, $cfo, 'Retournée au RAF/HF par le CFO', $motif);
+        $this->noter($d, $cfo, 'Retournée au RAL/HF par le CFO', $motif);
         $this->notificateur->notifierRole('ROLE_RAF', $d, sprintf('Le CFO vous a retourné la FED %s.', $d->reference));
         $this->em->flush();
     }
@@ -930,7 +930,7 @@ class Circuit
         $etape = $d->statut;
         $this->verifierActeur($d, $u, $etape);
         $this->signer($d, $etape, $u, $reprise);
-        $role = ['md_raf' => 'RAF/HF', 'md_dc' => 'Direction Centrale', 'md_dg' => 'Direction Générale'][$etape];
+        $role = ['md_raf' => 'RAL/HF', 'md_dc' => 'Direction Centrale', 'md_dg' => 'Direction Générale'][$etape];
         $this->noter($d, $u, sprintf('Fiche de menues dépenses signée (%s)%s', $role, $reprise ? ' : signature reprise automatiquement' : ''));
 
         if ($etape === 'md_raf') {
@@ -1121,12 +1121,12 @@ Le `match` lit le statut et répond oui ou non. Deux règles générales avant :
 
 ### `soumettre()` : envoi et correction
 
-S'il s'agit d'une **correction** (la demande a déjà un `id`), toutes les anciennes signatures sont supprimées et la `version` passe à 2, 3… Les champs remplis par le RAF/HF et le CFO sont remis à zéro : la demande repart du début.
+S'il s'agit d'une **correction** (la demande a déjà un `id`), toutes les anciennes signatures sont supprimées et la `version` passe à 2, 3… Les champs remplis par le RAL/HF et le CFO sont remis à zéro : la demande repart du début.
 
 ### Les retours
 
 - `retournerAuN1()` supprime **uniquement** le visa du N+1 : le demandeur n'a rien à refaire, le N+1 revalide.
-- `retournerAuRaf()` supprime uniquement le visa du RAF/HF.
+- `retournerAuRaf()` supprime uniquement le visa du RAL/HF.
 - Le motif est obligatoire (contrôlé dans le contrôleur : 10 caractères minimum).
 
 ### La bascule en bon de commande
@@ -1135,7 +1135,7 @@ Dans `validerCfo()` : si la demande est une menue dépense et que le montant val
 
 ### La reprise des signatures (une seule validation par personne et par dossier)
 
-Exemple réel des données de démonstration : Carine Toro (RAF/HF) valide la FED. Plus tard, la fiche de menues dépenses demande la signature… du RAF/HF, donc encore Carine. Lui redemander de cliquer n'apporterait rien.
+Exemple réel des données de démonstration : Carine Toro (RAL/HF) valide la FED. Plus tard, la fiche de menues dépenses demande la signature… du RAL/HF, donc encore Carine. Lui redemander de cliquer n'apporterait rien.
 
 `repriseDesSignatures()` est appelée après chaque validation :
 
@@ -1668,7 +1668,7 @@ class DemandeController extends AbstractController
                 'valider-raf' => $this->executer(fn () => $this->circuit->validerRaf($demande, $utilisateur, $champ('reserve')), 'Validation (1) enregistrée et signée.'),
                 'retourner-n1' => $this->executerAvecMotif($champ('motif'), fn () => $this->circuit->retournerAuN1($demande, $utilisateur, $champ('motif')), 'FED retournée au N+1.'),
                 'valider-cfo' => $this->validerCfo($request, $demande, $utilisateur, $nombre('montant'), $champ('reserve')),
-                'retourner-raf' => $this->executerAvecMotif($champ('motif'), fn () => $this->circuit->retournerAuRaf($demande, $utilisateur, $champ('motif')), 'FED retournée au RAF/HF.'),
+                'retourner-raf' => $this->executerAvecMotif($champ('motif'), fn () => $this->circuit->retournerAuRaf($demande, $utilisateur, $champ('motif')), 'FED retournée au RAL/HF.'),
                 'signer-menue' => $this->executer(fn () => $this->circuit->signerFicheMenue($demande, $utilisateur), 'Fiche de menues dépenses signée.'),
                 'delivrer-bc' => $this->delivrerBc($request, $demande, $utilisateur),
                 'confirmer-achat' => $this->confirmerAchat($request, $demande, $utilisateur),
@@ -1823,7 +1823,7 @@ class DemandeController extends AbstractController
         }
         $this->circuit->validerCfo($d, $cfo, $proforma, $montant, $reserve);
 
-        return $d->estMenue() ? 'FED validée : la fiche de menues dépenses est transmise au RAF/HF.' : 'FED validée : le bon de commande est à établir par la Comptabilité.';
+        return $d->estMenue() ? 'FED validée : la fiche de menues dépenses est transmise au RAL/HF.' : 'FED validée : le bon de commande est à établir par la Comptabilité.';
     }
 
     private function delivrerBc(Request $request, Demande $d, Utilisateur $compta): string
@@ -2010,10 +2010,13 @@ use App\Repository\DepartementRepository;
 use App\Repository\UtilisateurRepository;
 use App\Service\Circuit;
 use App\Service\Journal;
+use App\Service\Responsables;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 class UtilisateurController extends AbstractController
@@ -2024,6 +2027,104 @@ class UtilisateurController extends AbstractController
         return $this->render('utilisateur/index.html.twig', [
             'utilisateurs' => $utilisateurs->findBy([], ['nom' => 'ASC']),
         ]);
+    }
+
+    #[Route('/utilisateurs/nouveau', name: 'utilisateur_nouveau')]
+    public function nouveau(
+        Request $request,
+        UtilisateurRepository $utilisateurs,
+        DepartementRepository $departements,
+        UserPasswordHasherInterface $hasher,
+        EntityManagerInterface $em,
+        Responsables $responsables,
+        Journal $journal,
+        #[Autowire('%env(APP_DOMAINE_EMAIL)%')] string $domaine,
+    ): Response {
+        $saisie = $request->request->all();
+        $erreurs = [];
+
+        if ($request->isMethod('POST')) {
+            $champ = fn (string $nom): string => trim((string) ($saisie[$nom] ?? ''));
+            $email = mb_strtolower($champ('email'));
+            $departement = $departements->find((int) $champ('departement'));
+            $estResponsable = isset($saisie['responsable']);
+            $n1 = $champ('n1') !== '' ? $utilisateurs->find((int) $champ('n1')) : null;
+
+            if (!$this->isCsrfTokenValid('utilisateur_nouveau', $champ('_token'))) {
+                $erreurs['formulaire'] = 'Le formulaire a expiré. Recommencez.';
+            }
+            foreach (['prenom' => 'Saisissez le prénom.', 'nom' => 'Saisissez le nom.', 'fonction' => 'Saisissez la fonction.'] as $nom => $message) {
+                if ($champ($nom) === '') {
+                    $erreurs[$nom] = $message;
+                }
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !str_ends_with($email, '@'.$domaine)) {
+                $erreurs['email'] = 'Saisissez une adresse @'.$domaine.'.';
+            } elseif ($utilisateurs->findOneBy(['email' => $email])) {
+                $erreurs['email'] = 'Un compte existe déjà avec cette adresse.';
+            }
+            if (!isset(Utilisateur::ROLES[$champ('role')])) {
+                $erreurs['role'] = 'Choisissez un rôle.';
+            }
+            if ($departement === null) {
+                $erreurs['departement'] = 'Choisissez un département.';
+            }
+
+            if (!$erreurs) {
+                $motDePasse = $this->motDePasseProvisoire();
+                $utilisateur = (new Utilisateur())
+                    ->setPrenom($champ('prenom'))
+                    ->setNom($champ('nom'))
+                    ->setEmail($email)
+                    ->setTelephone($champ('telephone') ?: null)
+                    ->setFonction($champ('fonction'))
+                    ->setRole($champ('role'))
+                    ->setDepartement($departement)
+                    ->setFacilities(isset($saisie['facilities']))
+                    ->setMotDePasseProvisoire(true);
+                $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse));
+                if (isset($saisie['compteMenuesDepenses'])) {
+                    $utilisateur->ouvrirCompteMenuesDepenses($utilisateurs->prochainNumeroCompteMd());
+                }
+                $em->persist($utilisateur);
+                $em->flush();
+
+                if ($estResponsable) {
+                    $responsables->designer($departement, $utilisateur, $this->getUser());
+                    $utilisateur->setN1DuResponsable($n1);
+                    $em->flush();
+                }
+                $journal->noter('Création d\'un compte par l\'administrateur', $email);
+
+                return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => true]);
+            }
+        }
+
+        return $this->render('utilisateur/nouveau.html.twig', [
+            'saisie' => $saisie,
+            'erreurs' => $erreurs,
+            'roles' => Utilisateur::ROLES,
+            'departements' => $departements->findBy([], ['nom' => 'ASC']),
+            'responsables' => $utilisateurs->findResponsables(),
+            'domaine' => $domaine,
+        ]);
+    }
+
+    #[Route('/utilisateurs/{id}/reinitialiser', name: 'utilisateur_reinitialiser', methods: ['POST'])]
+    public function reinitialiser(Request $request, Utilisateur $utilisateur, UserPasswordHasherInterface $hasher, EntityManagerInterface $em, Journal $journal): Response
+    {
+        if (!$this->isCsrfTokenValid('reinitialiser'.$utilisateur->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
+
+            return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
+        }
+
+        $motDePasse = $this->motDePasseProvisoire();
+        $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse))->setMotDePasseProvisoire(true);
+        $em->flush();
+        $journal->noter('Réinitialisation du mot de passe', $utilisateur->getEmail());
+
+        return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => false]);
     }
 
     #[Route('/utilisateurs/{id}', name: 'utilisateur_modifier', requirements: ['id' => '\d+'])]
@@ -2099,6 +2200,17 @@ class UtilisateurController extends AbstractController
             'erreurs' => $erreurs,
         ]);
     }
+
+    private function motDePasseProvisoire(): string
+    {
+        $lettres = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+        $motDePasse = 'Fin-';
+        for ($i = 0; $i < 6; ++$i) {
+            $motDePasse .= $lettres[random_int(0, strlen($lettres) - 1)];
+        }
+
+        return $motDePasse.random_int(10, 99);
+    }
 }
 ```
 
@@ -2122,8 +2234,8 @@ use App\Entity\Departement;
 use App\Repository\DepartementRepository;
 use App\Repository\JournalAuditRepository;
 use App\Repository\UtilisateurRepository;
-use App\Service\Circuit;
 use App\Service\Journal;
+use App\Service\Responsables;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -2178,9 +2290,8 @@ class AdministrationController extends AbstractController
         Departement $departement,
         DepartementRepository $departements,
         UtilisateurRepository $utilisateurs,
-        EntityManagerInterface $em,
         Journal $journal,
-        Circuit $circuit,
+        Responsables $responsables,
     ): Response {
         $nom = trim((string) $request->request->get('nom'));
         $idResponsable = (string) $request->request->get('responsable');
@@ -2194,17 +2305,9 @@ class AdministrationController extends AbstractController
         } elseif ($responsable && ($responsable->getDepartement() !== $departement || !$responsable->isActif())) {
             $this->addFlash('error', 'Le responsable doit être un membre actif de ce département.');
         } else {
-            $ancien = $departement->getResponsable();
-            if ($ancien && $ancien !== $responsable) {
-                $ancien->setN1DuResponsable(null);
-            }
-            if ($responsable && $responsable->getRole() === 'ROLE_DEMANDEUR') {
-                $responsable->setRole('ROLE_MANAGER');
-            }
-            $departement->setNom($nom)->setResponsable($responsable);
-            $em->flush();
+            $departement->setNom($nom);
+            $reattribuees = $responsables->designer($departement, $responsable, $this->getUser());
             $journal->noter('Modification du département', $nom);
-            $reattribuees = $circuit->reattribuerN1($utilisateurs->findBy(['departement' => $departement]), $this->getUser());
 
             $message = sprintf('Département « %s » enregistré.', $nom);
             if ($reattribuees > 0) {
@@ -2271,7 +2374,7 @@ Quatre indicateurs (mes demandes en cours, à traiter par moi, achats en cours, 
 
 ```yaml
     access_control:
-        - { path: ^/(connexion|inscription|deconnexion), roles: PUBLIC_ACCESS }
+        - { path: ^/(connexion|inscription|deconnexion|espace-responsables), roles: PUBLIC_ACCESS }
         - { path: ^/(utilisateurs|departements|journal), roles: ROLE_ADMIN }
         - { path: ^/, roles: ROLE_USER }
 ```
@@ -2465,7 +2568,7 @@ Une **macro** est une petite fonction Twig réutilisable :
                 </div>
             </div>
 
-            <div class="fiche-section trait">Validation (1) de la demande par RAF/HF</div>
+            <div class="fiche-section trait">Validation (1) de la demande par RAL/HF</div>
             <div class="fiche-grid">
                 <div class="fiche-cell"><span>Fonction</span><b>{{ raf ? raf.fonction|upper : '—' }}</b></div>
                 <div class="fiche-cell"><span>Nom-Prénom</span><b>{{ raf ? raf.nomComplet|upper : '—' }}</b></div>
@@ -2497,11 +2600,11 @@ Une **macro** est une petite fonction Twig réutilisable :
                         {% if i == 0 and erreurs.proformas is defined %}<span class="erreur">{{ erreurs.proformas }}</span>{% endif %}
                     </div>
                 {% endfor %}
-                <div class="fiche-cell full"><span>Réserve</span><b class="muted">Réservée au RAF/HF</b></div>
+                <div class="fiche-cell full"><span>Réserve</span><b class="muted">Réservée au RAL/HF</b></div>
                 <div class="fiche-cell full"><span>Date</span><b>—</b></div>
             </div>
             <div class="fiche-signs single">
-                <div class="fiche-sign"><h3>Signature</h3><div class="sign-box">Réservée au RAF/HF</div></div>
+                <div class="fiche-sign"><h3>Signature</h3><div class="sign-box">Réservée au RAL/HF</div></div>
             </div>
 
             <div class="fiche-section trait">Validation (2) de la demande par CFO</div>
@@ -2524,7 +2627,7 @@ Une **macro** est une petite fonction Twig réutilisable :
 ```
 
 
-La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Demandeur, cases de signature, puis les blocs RAF/HF et CFO. Les pro-formas sont saisies **par le demandeur** dans le bloc RAF/HF, comme décidé pour la maquette ; les cases réservées aux autres sont grisées. La case « Signature Demandeur » n'a pas de zone de dessin : la signature enregistrée est apposée au clic sur « Signer et transmettre ».
+La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Demandeur, cases de signature, puis les blocs RAL/HF et CFO. Les pro-formas sont saisies **par le demandeur** dans le bloc RAL/HF, comme décidé pour la maquette ; les cases réservées aux autres sont grisées. La case « Signature Demandeur » n'a pas de zone de dessin : la signature enregistrée est apposée au clic sur « Signer et transmettre ».
 
 ### La fiche d'une demande : `templates/demande/detail.html.twig`
 
@@ -2580,7 +2683,7 @@ La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Dema
             <p>
                 {% if d.statut == 'attente_n1' %}Cliquez sur « Valider » : votre signature enregistrée est apposée automatiquement dans la case « Signature Manager ». Ou rejetez-la en indiquant le motif.
                 {% elseif d.statut == 'attente_raf' %}Les parties Demandeur et Manager sont en lecture seule. Ajoutez une réserve si besoin et signez, ou retournez la fiche au N+1.
-                {% elseif d.statut == 'attente_cfo' %}Choisissez la pro-forma retenue, confirmez le montant et signez, ou retournez la fiche au RAF/HF.
+                {% elseif d.statut == 'attente_cfo' %}Choisissez la pro-forma retenue, confirmez le montant et signez, ou retournez la fiche au RAL/HF.
                 {% elseif d.statut in ['md_raf', 'md_dc', 'md_dg'] %}La FED est validée. Signez la fiche de menues dépenses, ou rejetez-la avec un motif.
                 {% elseif d.statut == 'md_compta' %}Renseignez l'évolution budgétaire, l'imputation et les justificatifs en bas de la fiche, puis visez.
                 {% elseif d.statut == 'bc_compta' %}Complétez le bon de commande en bas de page, puis délivrez-le à Facilities. Le délai d'achat de 72 h démarre à la délivrance.
@@ -2599,9 +2702,9 @@ La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Dema
         </div>
     {% endif %}
 
-    {% set etapes = [['attente_n1', 'demandeur', 'FED signée'], ['attente_n1', 'n1', 'FED · N+1'], ['attente_raf', 'raf', 'FED · RAF/HF'], ['attente_cfo', 'cfo', 'FED · CFO']] %}
+    {% set etapes = [['attente_n1', 'demandeur', 'FED signée'], ['attente_n1', 'n1', 'FED · N+1'], ['attente_raf', 'raf', 'FED · RAL/HF'], ['attente_cfo', 'cfo', 'FED · CFO']] %}
     {% if d.estMenue %}
-        {% set etapes = etapes|merge([['md_raf', 'md_raf', 'MD · RAF/HF'], ['md_dc', 'md_dc', 'MD · Dir. Centrale']]) %}
+        {% set etapes = etapes|merge([['md_raf', 'md_raf', 'MD · RAL/HF'], ['md_dc', 'md_dc', 'MD · Dir. Centrale']]) %}
         {% if d.exigeSignatureDg %}{% set etapes = etapes|merge([['md_dg', 'md_dg', 'MD · Dir. Générale']]) %}{% endif %}
         {% set etapes = etapes|merge([['md_achat', 'achat', 'Achat · Facilities'], ['md_compta', 'compta', 'MD · Comptabilité']]) %}
     {% else %}
@@ -2736,7 +2839,7 @@ La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Dema
         </div>
     </div>
 
-    <div class="fiche-section trait">Validation (1) de la demande par RAF/HF</div>
+    <div class="fiche-section trait">Validation (1) de la demande par RAL/HF</div>
     <div class="fiche-grid">
         <div class="fiche-cell"><span>Fonction</span><b>{{ responsables.raf ? responsables.raf.fonction|upper : '—' }}</b></div>
         <div class="fiche-cell"><span>Nom-Prénom</span><b>{{ responsables.raf ? responsables.raf.nomComplet|upper : '—' }}</b></div>
@@ -2781,7 +2884,7 @@ La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Dema
                     {{ m.motif(d, 'retourner-n1', 'Retourner au N+1', 'Retourner au N+1', 'Ex. La pro-forma 2 est illisible, merci de vérifier avec le demandeur.') }}
                 </div>
             {% else %}
-                {{ m.signature(visas.raf ?? null, d.statut == 'attente_raf' ? 'En attente du RAF/HF' : '—', integrite.raf ?? false) }}
+                {{ m.signature(visas.raf ?? null, d.statut == 'attente_raf' ? 'En attente du RAL/HF' : '—', integrite.raf ?? false) }}
             {% endif %}
         </div>
     </div>
@@ -2833,7 +2936,7 @@ La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Dema
                         <input type="hidden" name="_token" value="{{ jeton }}">
                         <button class="btn btn-success">Valider et signer</button>
                     </form>
-                    {{ m.motif(d, 'retourner-raf', 'Retourner au RAF/HF', 'Retourner au RAF/HF', 'Ex. Merci de joindre une troisième pro-forma.') }}
+                    {{ m.motif(d, 'retourner-raf', 'Retourner au RAL/HF', 'Retourner au RAL/HF', 'Ex. Merci de joindre une troisième pro-forma.') }}
                 </div>
             {% else %}
                 {{ m.signature(visas.cfo ?? null, d.statut == 'attente_cfo' ? 'En attente du CFO' : '—', integrite.cfo ?? false) }}
@@ -2991,7 +3094,7 @@ L'attribut HTML `form="formulaireRaf"` permet à un champ (la réserve) d'appart
 ```
 
 
-Fidèle à la fiche « Version 01 » : identification, tableau « Validation de la hiérarchie » (RAF/HF, Direction Centrale, Direction Générale), évolution budgétaire, justificatifs et visa de la Comptabilité. La facture déposée par Facilities apparaît automatiquement dans les justificatifs.
+Fidèle à la fiche « Version 01 » : identification, tableau « Validation de la hiérarchie » (RAL/HF, Direction Centrale, Direction Générale), évolution budgétaire, justificatifs et visa de la Comptabilité. La facture déposée par Facilities apparaît automatiquement dans les justificatifs.
 
 ### Le bon de commande : `templates/demande/_bon_commande.html.twig`
 
@@ -3212,7 +3315,7 @@ La barre de progression : `(maintenant − début) ÷ 72 h`, en pourcentage. Ble
 </table>
 
 <table>
-    <tr><td colspan="3" class="section">Validation (1) de la demande par RAF/HF</td></tr>
+    <tr><td colspan="3" class="section">Validation (1) de la demande par RAL/HF</td></tr>
     <tr>
         <td colspan="3"><span class="etiquette">Montant achat</span>
             {% for i, libelle in constant('App\\Entity\\Demande::TRANCHES') %}
@@ -3228,7 +3331,7 @@ La barre de progression : `(maintenant − début) ÷ 72 h`, en pourcentage. Ble
         </tr>
     {% endfor %}
     <tr><td colspan="2"><span class="etiquette">Réserve</span>{{ d.reserveRaf ?: '—' }}</td><td><span class="etiquette">Date</span>{{ d.dateRaf ? d.dateRaf|date('d/m/Y') : '—' }}</td></tr>
-    <tr><td colspan="3" class="signature">{{ m.signature(visas.raf ?? null, 'En attente du RAF/HF') }}</td></tr>
+    <tr><td colspan="3" class="signature">{{ m.signature(visas.raf ?? null, 'En attente du RAL/HF') }}</td></tr>
 </table>
 
 <table>
@@ -3529,38 +3632,54 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[AsCommand(name: 'app:creer-admin', description: 'Crée le premier compte administrateur (mise en production)')]
 class CreerAdminCommand extends Command
 {
+    public const MOT_DE_PASSE_PAR_DEFAUT = 'Admin2026';
+
     public function __construct(
         private EntityManagerInterface $em,
         private UtilisateurRepository $utilisateurs,
         private DepartementRepository $departements,
         private UserPasswordHasherInterface $hasher,
+        #[Autowire('%env(APP_DOMAINE_EMAIL)%')] private string $domaine,
     ) {
         parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->addOption('par-defaut', null, InputOption::VALUE_NONE, 'Crée admin@<domaine> avec le mot de passe provisoire Admin2026, à changer à la première connexion');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
         $io->title("Création d'un compte administrateur");
+        $parDefaut = (bool) $input->getOption('par-defaut');
 
-        $email = mb_strtolower(trim((string) $io->ask('Adresse e-mail professionnelle')));
+        if ($parDefaut) {
+            [$email, $prenom, $nom, $fonction, $nomDepartement, $motDePasse] = ['admin@'.$this->domaine, 'Administrateur', "Fin'Elle", "Administrateur de l'application", 'IT (Informatique Technology)', self::MOT_DE_PASSE_PAR_DEFAUT];
+        } else {
+            $email = mb_strtolower(trim((string) $io->ask('Adresse e-mail professionnelle')));
+            $prenom = trim((string) $io->ask('Prénom'));
+            $nom = trim((string) $io->ask('Nom'));
+            $fonction = trim((string) $io->ask('Fonction', 'Administrateur'));
+            $nomDepartement = trim((string) $io->ask('Département', 'IT (Informatique Technology)'));
+            $motDePasse = (string) $io->askHidden('Mot de passe (8 caractères minimum, au moins un chiffre)');
+        }
+
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $this->utilisateurs->findOneBy(['email' => $email])) {
-            $io->error('Adresse e-mail invalide ou déjà utilisée.');
+            $io->error(sprintf('Adresse e-mail invalide ou déjà utilisée (%s).', $email));
 
             return Command::FAILURE;
         }
-        $prenom = trim((string) $io->ask('Prénom'));
-        $nom = trim((string) $io->ask('Nom'));
-        $fonction = trim((string) $io->ask('Fonction', 'Administrateur'));
-        $nomDepartement = trim((string) $io->ask('Département', 'IT (Informatique Technology)'));
-        $motDePasse = (string) $io->askHidden('Mot de passe (8 caractères minimum, au moins un chiffre)');
         if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse) || $prenom === '' || $nom === '') {
             $io->error('Informations incomplètes ou mot de passe trop faible.');
 
@@ -3579,12 +3698,15 @@ class CreerAdminCommand extends Command
             ->setEmail($email)
             ->setFonction($fonction)
             ->setRole('ROLE_ADMIN')
-            ->setDepartement($departement);
+            ->setDepartement($departement)
+            ->setMotDePasseProvisoire($parDefaut);
         $admin->setMotDePasse($this->hasher->hashPassword($admin, $motDePasse));
         $this->em->persist($admin);
         $this->em->flush();
 
-        $io->success(sprintf('Administrateur %s créé. Connectez-vous avec %s : la signature sera demandée à la première connexion.', $admin->getNomComplet(), $email));
+        $io->success($parDefaut
+            ? sprintf('Administrateur par défaut créé : %s / %s. Ce mot de passe provisoire devra être changé à la première connexion.', $email, $motDePasse)
+            : sprintf('Administrateur %s créé. Connectez-vous avec %s : la signature sera demandée à la première connexion.', $admin->getNomComplet(), $email));
 
         return Command::SUCCESS;
     }
@@ -3663,7 +3785,7 @@ Les demandes de démonstration ne sont **pas** écrites directement en base : el
 Dans un vrai navigateur (Chromium, piloté automatiquement) :
 
 - les deux circuits complets : menue dépense (avec DG) et bon de commande, jusqu'à la clôture ;
-- rejet puis correction (version 2), retour CFO → RAF/HF, retour RAF/HF → N+1 ;
+- rejet puis correction (version 2), retour CFO → RAL/HF, retour RAL/HF → N+1 ;
 - reprise automatique des signatures ;
 - refus du formulaire vide, avec les bons messages ;
 - envoi de pro-forma et de facture, ouverture des pièces ;

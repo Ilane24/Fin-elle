@@ -1,0 +1,37 @@
+{% extends 'base_simple.html.twig' %}
+
+{% block title %}Mon mot de passe{% endblock %}
+
+{% block body %}
+    <h1>{{ provisoire ? 'Choisissez votre mot de passe' : 'Changer mon mot de passe' }}</h1>
+    {% if provisoire %}
+        <p class="muted">Votre compte a été créé par l'administrateur avec un mot de passe provisoire. Remplacez-le par un mot de passe que vous seul connaissez.</p>
+    {% endif %}
+
+    {% for message in app.flashes('success') %}<div class="alert alert-success">{{ message }}</div>{% endfor %}
+    {% if erreurs.formulaire is defined %}<div class="alert alert-error">{{ erreurs.formulaire }}</div>{% endif %}
+
+    <form method="post" class="formulaire">
+        <input type="hidden" name="_token" value="{{ csrf_token('mot_de_passe') }}">
+        <div class="champ">
+            <label for="actuel">{{ provisoire ? 'Mot de passe provisoire' : 'Mot de passe actuel' }}</label>
+            <input class="input" type="password" id="actuel" name="actuel" autocomplete="current-password" required autofocus>
+            {% if erreurs.actuel is defined %}<span class="erreur">{{ erreurs.actuel }}</span>{% endif %}
+        </div>
+        <div class="champ">
+            <label for="nouveau">Nouveau mot de passe</label>
+            <input class="input" type="password" id="nouveau" name="nouveau" placeholder="8 caractères dont 1 chiffre" autocomplete="new-password" required>
+            {% if erreurs.nouveau is defined %}<span class="erreur">{{ erreurs.nouveau }}</span>{% endif %}
+        </div>
+        <div class="champ">
+            <label for="confirmation">Confirmer le nouveau mot de passe</label>
+            <input class="input" type="password" id="confirmation" name="confirmation" autocomplete="new-password" required>
+            {% if erreurs.confirmation is defined %}<span class="erreur">{{ erreurs.confirmation }}</span>{% endif %}
+        </div>
+        <button class="btn btn-primary btn-large">Enregistrer</button>
+    </form>
+
+    <p class="bas-de-carte">
+        {% if provisoire %}<a href="{{ path('deconnexion') }}">Se déconnecter</a>{% else %}<a href="{{ path('accueil') }}">← Retour au tableau de bord</a>{% endif %}
+    </p>
+{% endblock %}

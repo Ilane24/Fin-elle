@@ -1,10 +1,16 @@
 {% extends 'base_simple.html.twig' %}
 
-{% block title %}Connexion{% endblock %}
+{% block title %}{{ espace == 'responsables' ? 'Espace responsables' : 'Connexion' }}{% endblock %}
 
 {% block body %}
-    <h1>Connexion</h1>
-    <p class="muted">Accès réservé aux collaborateurs.</p>
+    {% if espace == 'responsables' %}
+        <span class="badge b-info">Espace responsables et administration</span>
+        <h1>Connexion responsables</h1>
+        <p class="muted">Chefs de département (N+1), RAL/HF, CFO, Direction Générale, Comptabilité et administrateurs.</p>
+    {% else %}
+        <h1>Connexion</h1>
+        <p class="muted">Accès réservé aux collaborateurs.</p>
+    {% endif %}
 
     {% if erreur %}
         <div class="alert alert-error">{{ erreur }}</div>
@@ -20,8 +26,18 @@
             <input class="input" type="password" id="motDePasse" name="motDePasse" autocomplete="current-password" required>
         </div>
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        {% if espace == 'responsables' %}
+            <input type="hidden" name="espace" value="responsables">
+            <input type="hidden" name="_failure_path" value="{{ path('connexion_responsables') }}">
+            <input type="hidden" name="_target_path" value="{{ path('a_valider') }}">
+        {% endif %}
         <button class="btn btn-primary btn-large" type="submit">Se connecter</button>
     </form>
 
-    <p class="bas-de-carte">Pas encore de compte ? <a href="{{ path('inscription') }}">Créer un compte</a></p>
+    {% if espace == 'responsables' %}
+        <p class="bas-de-carte">Les comptes responsables sont créés par l'administrateur.<br><a href="{{ path('connexion') }}">← Espace collaborateurs</a></p>
+    {% else %}
+        <p class="bas-de-carte">Pas encore de compte ? <a href="{{ path('inscription') }}">Créer un compte</a></p>
+        <p class="bas-de-carte"><a href="{{ path('connexion_responsables') }}">Espace responsables et administration →</a></p>
+    {% endif %}
 {% endblock %}

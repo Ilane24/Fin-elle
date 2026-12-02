@@ -92,7 +92,7 @@ php bin/console cache:clear
 ```
 
 - La première commande crée toutes les tables (les migrations sont rejouées dans l'ordre).
-- La deuxième pose quelques questions (e-mail, prénom, nom, fonction, département, mot de passe) et crée le compte administrateur.
+- La deuxième pose quelques questions (e-mail, prénom, nom, fonction, département, mot de passe) et crée le compte administrateur. **Variante** : `php bin/console app:creer-admin --par-defaut` crée sans question le compte `admin@<votre domaine>` avec le mot de passe provisoire `Admin2026`, qu'il faudra changer à la première connexion (voir le fichier `COMPTE-ADMIN-PAR-DEFAUT.txt`).
 - La troisième prépare le cache de production.
 
 > Ne lancez **pas** `composer base` en production : cette commande charge les données de démonstration et **efface** la base.
@@ -135,12 +135,13 @@ Le serveur web doit pouvoir écrire dans `var/` : cache, journaux et surtout **`
 
 ## 7. Premiers pas après l'installation
 
-1. Se connecter avec le compte administrateur et enregistrer sa signature (3 essais).
+1. Se connecter avec le compte administrateur par la page `/espace-responsables`, choisir son mot de passe s'il était provisoire, puis enregistrer sa signature (3 essais).
 2. **Administration > Départements** : les 10 départements de Fin'Elle sont déjà créés par la migration. Pour chacun, choisissez son **responsable** (le N+1 de tous ses membres) dès qu'il a créé son compte, puis indiquez dans la fiche de chaque responsable **son propre N+1** (par exemple la DG). Ajoutez un département « Direction Générale » si besoin.
-3. Demander aux collaborateurs de créer leur compte (page « Créer un compte »), ou les accompagner.
-4. **Administration > Utilisateurs > Modifier** pour chacun : rôle (Manager, RAF/HF, CFO, DG, Comptabilité), case **Membre de Facilities** pour l'équipe Facilities, ouverture du **compte menues dépenses** si besoin.
+3. **Administration > Utilisateurs > Nouveau compte** : créer les comptes des chefs de département (case « Chef de département »), du RAL/HF, du CFO, de la DG, de la Comptabilité. Chaque compte reçoit un mot de passe provisoire, affiché une seule fois, à transmettre à la personne.
+4. Demander aux autres collaborateurs de créer eux-mêmes leur compte (page « Créer un compte » de l'espace collaborateurs).
+5. **Administration > Utilisateurs > Modifier** si besoin : rôle (Manager, RAL/HF, CFO, DG, Comptabilité), case **Membre de Facilities** pour l'équipe Facilities, ouverture du **compte menues dépenses** si besoin.
 
-Un collaborateur dont le département n'a pas de responsable ne peut pas encore créer de FED. Il faut aussi au minimum un compte actif pour chacun des rôles RAF/HF, CFO, DG et Comptabilité, et au moins un membre de Facilities, sinon les demandes resteront bloquées à l'étape correspondante.
+Un collaborateur dont le département n'a pas de responsable ne peut pas encore créer de FED. Il faut aussi au minimum un compte actif pour chacun des rôles RAL/HF, CFO, DG et Comptabilité, et au moins un membre de Facilities, sinon les demandes resteront bloquées à l'étape correspondante.
 
 ---
 

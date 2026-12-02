@@ -20,9 +20,9 @@ class Demande
 
     public const STATUTS = [
         'attente_n1' => ['En attente N+1', 'b-warning'],
-        'attente_raf' => ['En attente RAF/HF', 'b-info'],
+        'attente_raf' => ['En attente RAL/HF', 'b-info'],
         'attente_cfo' => ['En attente CFO', 'b-info'],
-        'md_raf' => ['Menue dépense · RAF/HF', 'b-warning'],
+        'md_raf' => ['Menue dépense · RAL/HF', 'b-warning'],
         'md_dc' => ['Menue dépense · Direction Centrale', 'b-warning'],
         'md_dg' => ['Menue dépense · DG', 'b-warning'],
         'md_achat' => ['Achat · Facilities', 'b-info'],

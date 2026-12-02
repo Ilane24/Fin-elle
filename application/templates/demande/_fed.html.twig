@@ -51,7 +51,7 @@
         </div>
     </div>
 
-    <div class="fiche-section trait">Validation (1) de la demande par RAF/HF</div>
+    <div class="fiche-section trait">Validation (1) de la demande par RAL/HF</div>
     <div class="fiche-grid">
         <div class="fiche-cell"><span>Fonction</span><b>{{ responsables.raf ? responsables.raf.fonction|upper : '—' }}</b></div>
         <div class="fiche-cell"><span>Nom-Prénom</span><b>{{ responsables.raf ? responsables.raf.nomComplet|upper : '—' }}</b></div>
@@ -96,7 +96,7 @@
                     {{ m.motif(d, 'retourner-n1', 'Retourner au N+1', 'Retourner au N+1', 'Ex. La pro-forma 2 est illisible, merci de vérifier avec le demandeur.') }}
                 </div>
             {% else %}
-                {{ m.signature(visas.raf ?? null, d.statut == 'attente_raf' ? 'En attente du RAF/HF' : '—', integrite.raf ?? false) }}
+                {{ m.signature(visas.raf ?? null, d.statut == 'attente_raf' ? 'En attente du RAL/HF' : '—', integrite.raf ?? false) }}
             {% endif %}
         </div>
     </div>
@@ -148,7 +148,7 @@
                         <input type="hidden" name="_token" value="{{ jeton }}">
                         <button class="btn btn-success">Valider et signer</button>
                     </form>
-                    {{ m.motif(d, 'retourner-raf', 'Retourner au RAF/HF', 'Retourner au RAF/HF', 'Ex. Merci de joindre une troisième pro-forma.') }}
+                    {{ m.motif(d, 'retourner-raf', 'Retourner au RAL/HF', 'Retourner au RAL/HF', 'Ex. Merci de joindre une troisième pro-forma.') }}
                 </div>
             {% else %}
                 {{ m.signature(visas.cfo ?? null, d.statut == 'attente_cfo' ? 'En attente du CFO' : '—', integrite.cfo ?? false) }}

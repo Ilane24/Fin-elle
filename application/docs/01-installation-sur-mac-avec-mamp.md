@@ -168,7 +168,7 @@ C'est l'équivalent de `npm run start` : la commande lance `php -S localhost:800
 
 Ouvrez <http://localhost:8000> dans votre navigateur et connectez-vous, par exemple avec `fatou.diallo@cofina-demo.com` / `demo2026`.
 
-Pour essayer le circuit, connectez-vous tour à tour avec les comptes du tableau « Les données de démonstration » de `docs/05-circuit-complet-explique.md` (partie 7) : `serge.kouadio` (N+1), `carine.toro` (RAF/HF), `regis.kouame` (CFO), `mariam.bamba` (DG), `paul.yao` (Comptabilité), `koffi.nguessan` (Facilities). Le mot de passe est toujours `demo2026`.
+Pour essayer le circuit, connectez-vous tour à tour avec les comptes du tableau « Les données de démonstration » de `docs/05-circuit-complet-explique.md` (partie 7) : `serge.kouadio` (N+1), `carine.toro` (RAL/HF), `regis.kouame` (CFO), `mariam.bamba` (DG), `paul.yao` (Comptabilité), `koffi.nguessan` (Facilities). Le mot de passe est toujours `demo2026`.
 
 - Le Terminal reste occupé tant que le site tourne : c'est normal. Pour l'arrêter, revenez dans le Terminal et tapez **Ctrl + C**.
 - Ce petit serveur suffit pour développer. Plus tard, sur le serveur de l'entreprise, on utilisera un vrai serveur web.

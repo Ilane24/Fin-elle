@@ -72,4 +72,10 @@
             <button class="btn btn-primary">Enregistrer</button>
         </div>
     </form>
+
+    <form method="post" action="{{ path('utilisateur_reinitialiser', {id: u.id}) }}" class="card sans-survol groupe-boutons" style="max-width: 760px">
+        <input type="hidden" name="_token" value="{{ csrf_token('reinitialiser' ~ u.id) }}">
+        <span class="grow">Mot de passe oublié ? Générez un mot de passe provisoire : la personne devra le changer à sa prochaine connexion.</span>
+        <button class="btn btn-ghost" onclick="return confirm('Générer un nouveau mot de passe provisoire pour {{ u.nomComplet|e('js') }} ?')">Réinitialiser le mot de passe</button>
+    </form>
 {% endblock %}

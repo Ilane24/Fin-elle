@@ -14,7 +14,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public const ROLES = [
         'ROLE_DEMANDEUR' => 'Demandeur',
         'ROLE_MANAGER' => 'Manager (N+1)',
-        'ROLE_RAF' => 'RAF/HF',
+        'ROLE_RAF' => 'RAL/HF',
         'ROLE_CFO' => 'CFO',
         'ROLE_DG' => 'Direction Générale',
         'ROLE_COMPTA' => 'Comptabilité',
@@ -66,6 +66,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(options: ['default' => false])]
     private bool $facilities = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $motDePasseProvisoire = false;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $creeLe;
@@ -281,6 +284,23 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $this->compteMenuesDepenses = false;
 
         return $this;
+    }
+
+    public function isMotDePasseProvisoire(): bool
+    {
+        return $this->motDePasseProvisoire;
+    }
+
+    public function setMotDePasseProvisoire(bool $provisoire): static
+    {
+        $this->motDePasseProvisoire = $provisoire;
+
+        return $this;
+    }
+
+    public function estResponsableOuAdministration(): bool
+    {
+        return $this->role !== 'ROLE_DEMANDEUR';
     }
 
     public function getCreeLe(): \DateTimeImmutable

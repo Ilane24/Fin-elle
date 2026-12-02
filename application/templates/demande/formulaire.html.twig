@@ -100,7 +100,7 @@
                 </div>
             </div>
 
-            <div class="fiche-section trait">Validation (1) de la demande par RAF/HF</div>
+            <div class="fiche-section trait">Validation (1) de la demande par RAL/HF</div>
             <div class="fiche-grid">
                 <div class="fiche-cell"><span>Fonction</span><b>{{ raf ? raf.fonction|upper : '—' }}</b></div>
                 <div class="fiche-cell"><span>Nom-Prénom</span><b>{{ raf ? raf.nomComplet|upper : '—' }}</b></div>
@@ -132,11 +132,11 @@
                         {% if i == 0 and erreurs.proformas is defined %}<span class="erreur">{{ erreurs.proformas }}</span>{% endif %}
                     </div>
                 {% endfor %}
-                <div class="fiche-cell full"><span>Réserve</span><b class="muted">Réservée au RAF/HF</b></div>
+                <div class="fiche-cell full"><span>Réserve</span><b class="muted">Réservée au RAL/HF</b></div>
                 <div class="fiche-cell full"><span>Date</span><b>—</b></div>
             </div>
             <div class="fiche-signs single">
-                <div class="fiche-sign"><h3>Signature</h3><div class="sign-box">Réservée au RAF/HF</div></div>
+                <div class="fiche-sign"><h3>Signature</h3><div class="sign-box">Réservée au RAL/HF</div></div>
             </div>
 
             <div class="fiche-section trait">Validation (2) de la demande par CFO</div>

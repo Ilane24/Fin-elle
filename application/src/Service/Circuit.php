@@ -120,7 +120,7 @@ class Circuit
         $d->dateRaf = new \DateTimeImmutable();
         $this->signer($d, 'raf', $raf, $reprise);
         $d->statut = 'attente_cfo';
-        $this->noter($d, $raf, $reprise ? 'Validation (1) RAF/HF : signature reprise automatiquement' : 'Validation (1) par le RAF/HF', $d->reserveRaf);
+        $this->noter($d, $raf, $reprise ? 'Validation (1) RAL/HF : signature reprise automatiquement' : 'Validation (1) par le RAL/HF', $d->reserveRaf);
         $this->notificateur->notifierRole('ROLE_CFO', $d, sprintf('La FED %s attend votre validation (2).', $d->reference));
         $this->em->flush();
         $this->repriseDesSignatures($d);
@@ -131,8 +131,8 @@ class Circuit
         $this->verifierActeur($d, $raf, 'attente_raf');
         $this->supprimerVisa($d, 'n1');
         $d->statut = 'attente_n1';
-        $this->noter($d, $raf, 'Retournée au N+1 par le RAF/HF', $motif);
-        $this->notificateur->notifier($d->n1, $d, sprintf('Le RAF/HF vous a retourné la FED %s.', $d->reference));
+        $this->noter($d, $raf, 'Retournée au N+1 par le RAL/HF', $motif);
+        $this->notificateur->notifier($d->n1, $d, sprintf('Le RAL/HF vous a retourné la FED %s.', $d->reference));
         $this->em->flush();
     }
 
@@ -171,7 +171,7 @@ class Circuit
         $d->reserveRaf = null;
         $d->dateRaf = null;
         $d->statut = 'attente_raf';
-        $this->noter($d, $cfo, 'Retournée au RAF/HF par le CFO', $motif);
+        $this->noter($d, $cfo, 'Retournée au RAL/HF par le CFO', $motif);
         $this->notificateur->notifierRole('ROLE_RAF', $d, sprintf('Le CFO vous a retourné la FED %s.', $d->reference));
         $this->em->flush();
     }
@@ -181,7 +181,7 @@ class Circuit
         $etape = $d->statut;
         $this->verifierActeur($d, $u, $etape);
         $this->signer($d, $etape, $u, $reprise);
-        $role = ['md_raf' => 'RAF/HF', 'md_dc' => 'Direction Centrale', 'md_dg' => 'Direction Générale'][$etape];
+        $role = ['md_raf' => 'RAL/HF', 'md_dc' => 'Direction Centrale', 'md_dg' => 'Direction Générale'][$etape];
         $this->noter($d, $u, sprintf('Fiche de menues dépenses signée (%s)%s', $role, $reprise ? ' : signature reprise automatiquement' : ''));
 
         if ($etape === 'md_raf') {

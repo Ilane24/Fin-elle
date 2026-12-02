@@ -8,7 +8,10 @@
             <h1>Utilisateurs</h1>
             <p class="muted">Chaque utilisateur appartient à un département. Son N+1, qui signe ses FED, est le responsable de ce département.</p>
         </div>
-        <input type="search" class="input recherche" placeholder="Rechercher un nom, un département…" data-filtre-tableau="#tableUtilisateurs">
+        <div class="groupe-boutons">
+            <input type="search" class="input recherche" placeholder="Rechercher un nom, un département…" data-filtre-tableau="#tableUtilisateurs">
+            <a href="{{ path('utilisateur_nouveau') }}" class="btn btn-primary">Nouveau compte</a>
+        </div>
     </div>
 
     <div class="table-wrap">
@@ -48,6 +51,7 @@
                     <td>
                         {% if u.actif %}<span class="badge b-success">Actif</span>{% else %}<span class="badge b-neutral">Désactivé</span>{% endif %}
                         {% if u.facilities %}<span class="badge b-info">Facilities</span>{% endif %}
+                        {% if u.motDePasseProvisoire %}<span class="badge b-warning">Mot de passe provisoire</span>{% endif %}
                     </td>
                     <td><a href="{{ path('utilisateur_modifier', {id: u.id}) }}" class="btn btn-ghost btn-petit">Modifier</a></td>
                 </tr>

@@ -2,6 +2,8 @@
 
 Ce document reprend **tout le code ajouté à l'étape 3**, avec ses explications. Il fait suite à `02-etapes-1-et-2-expliquees.md`.
 
+> Mise à jour : `SignatureObligatoireSubscriber` (partie 12) a depuis été renommé `PremiereConnexionSubscriber` : il impose aussi le changement du mot de passe provisoire. La connexion a deux pages (collaborateurs et responsables), et le N+1 n'est plus choisi à l'inscription. Voir `07-departements-et-n1-expliques.md` et `08-comptes-responsables-et-connexion-expliques.md`.
+
 **Ce que fait l'application à la fin de cette étape**
 
 - Toutes les pages sont réservées aux personnes connectées. La page Utilisateurs est réservée à l'administrateur.

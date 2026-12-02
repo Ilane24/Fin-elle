@@ -60,7 +60,7 @@
 </table>
 
 <table>
-    <tr><td colspan="3" class="section">Validation (1) de la demande par RAF/HF</td></tr>
+    <tr><td colspan="3" class="section">Validation (1) de la demande par RAL/HF</td></tr>
     <tr>
         <td colspan="3"><span class="etiquette">Montant achat</span>
             {% for i, libelle in constant('App\\Entity\\Demande::TRANCHES') %}
@@ -76,7 +76,7 @@
         </tr>
     {% endfor %}
     <tr><td colspan="2"><span class="etiquette">Réserve</span>{{ d.reserveRaf ?: '—' }}</td><td><span class="etiquette">Date</span>{{ d.dateRaf ? d.dateRaf|date('d/m/Y') : '—' }}</td></tr>
-    <tr><td colspan="3" class="signature">{{ m.signature(visas.raf ?? null, 'En attente du RAF/HF') }}</td></tr>
+    <tr><td colspan="3" class="signature">{{ m.signature(visas.raf ?? null, 'En attente du RAL/HF') }}</td></tr>
 </table>
 
 <table>

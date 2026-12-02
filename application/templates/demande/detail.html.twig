@@ -49,7 +49,7 @@
             <p>
                 {% if d.statut == 'attente_n1' %}Cliquez sur « Valider » : votre signature enregistrée est apposée automatiquement dans la case « Signature Manager ». Ou rejetez-la en indiquant le motif.
                 {% elseif d.statut == 'attente_raf' %}Les parties Demandeur et Manager sont en lecture seule. Ajoutez une réserve si besoin et signez, ou retournez la fiche au N+1.
-                {% elseif d.statut == 'attente_cfo' %}Choisissez la pro-forma retenue, confirmez le montant et signez, ou retournez la fiche au RAF/HF.
+                {% elseif d.statut == 'attente_cfo' %}Choisissez la pro-forma retenue, confirmez le montant et signez, ou retournez la fiche au RAL/HF.
                 {% elseif d.statut in ['md_raf', 'md_dc', 'md_dg'] %}La FED est validée. Signez la fiche de menues dépenses, ou rejetez-la avec un motif.
                 {% elseif d.statut == 'md_compta' %}Renseignez l'évolution budgétaire, l'imputation et les justificatifs en bas de la fiche, puis visez.
                 {% elseif d.statut == 'bc_compta' %}Complétez le bon de commande en bas de page, puis délivrez-le à Facilities. Le délai d'achat de 72 h démarre à la délivrance.
@@ -68,9 +68,9 @@
         </div>
     {% endif %}
 
-    {% set etapes = [['attente_n1', 'demandeur', 'FED signée'], ['attente_n1', 'n1', 'FED · N+1'], ['attente_raf', 'raf', 'FED · RAF/HF'], ['attente_cfo', 'cfo', 'FED · CFO']] %}
+    {% set etapes = [['attente_n1', 'demandeur', 'FED signée'], ['attente_n1', 'n1', 'FED · N+1'], ['attente_raf', 'raf', 'FED · RAL/HF'], ['attente_cfo', 'cfo', 'FED · CFO']] %}
     {% if d.estMenue %}
-        {% set etapes = etapes|merge([['md_raf', 'md_raf', 'MD · RAF/HF'], ['md_dc', 'md_dc', 'MD · Dir. Centrale']]) %}
+        {% set etapes = etapes|merge([['md_raf', 'md_raf', 'MD · RAL/HF'], ['md_dc', 'md_dc', 'MD · Dir. Centrale']]) %}
         {% if d.exigeSignatureDg %}{% set etapes = etapes|merge([['md_dg', 'md_dg', 'MD · Dir. Générale']]) %}{% endif %}
         {% set etapes = etapes|merge([['md_achat', 'achat', 'Achat · Facilities'], ['md_compta', 'compta', 'MD · Comptabilité']]) %}
     {% else %}

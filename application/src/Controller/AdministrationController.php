@@ -6,8 +6,8 @@ use App\Entity\Departement;
 use App\Repository\DepartementRepository;
 use App\Repository\JournalAuditRepository;
 use App\Repository\UtilisateurRepository;
-use App\Service\Circuit;
 use App\Service\Journal;
+use App\Service\Responsables;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,9 +62,8 @@ class AdministrationController extends AbstractController
         Departement $departement,
         DepartementRepository $departements,
         UtilisateurRepository $utilisateurs,
-        EntityManagerInterface $em,
         Journal $journal,
-        Circuit $circuit,
+        Responsables $responsables,
     ): Response {
         $nom = trim((string) $request->request->get('nom'));
         $idResponsable = (string) $request->request->get('responsable');
@@ -78,17 +77,9 @@ class AdministrationController extends AbstractController
         } elseif ($responsable && ($responsable->getDepartement() !== $departement || !$responsable->isActif())) {
             $this->addFlash('error', 'Le responsable doit être un membre actif de ce département.');
         } else {
-            $ancien = $departement->getResponsable();
-            if ($ancien && $ancien !== $responsable) {
-                $ancien->setN1DuResponsable(null);
-            }
-            if ($responsable && $responsable->getRole() === 'ROLE_DEMANDEUR') {
-                $responsable->setRole('ROLE_MANAGER');
-            }
-            $departement->setNom($nom)->setResponsable($responsable);
-            $em->flush();
+            $departement->setNom($nom);
+            $reattribuees = $responsables->designer($departement, $responsable, $this->getUser());
             $journal->noter('Modification du département', $nom);
-            $reattribuees = $circuit->reattribuerN1($utilisateurs->findBy(['departement' => $departement]), $this->getUser());
 
             $message = sprintf('Département « %s » enregistré.', $nom);
             if ($reattribuees > 0) {

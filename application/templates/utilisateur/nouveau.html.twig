@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau compte{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <h1>Nouveau compte</h1>
+            <p class="muted">Pour les chefs de département, validateurs (RAL/HF, CFO, DG, Comptabilité) et administrateurs. Un mot de passe provisoire est généré : la personne le change à sa première connexion.</p>
+        </div>
+        <a href="{{ path('utilisateurs') }}" class="btn btn-ghost">Retour à la liste</a>
+    </div>
+
+    {% if erreurs.formulaire is defined %}<div class="alert alert-error">{{ erreurs.formulaire }}</div>{% endif %}
+
+    <form method="post" class="card sans-survol formulaire" style="max-width: 760px">
+        <input type="hidden" name="_token" value="{{ csrf_token('utilisateur_nouveau') }}">
+
+        <div class="partie">Identité</div>
+        <div class="grille-2">
+            <div class="champ">
+                <label for="prenom">Prénom *</label>
+                <input class="input" id="prenom" name="prenom" value="{{ saisie.prenom ?? '' }}">
+                {% if erreurs.prenom is defined %}<span class="erreur">{{ erreurs.prenom }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="nom">Nom *</label>
+                <input class="input" id="nom" name="nom" value="{{ saisie.nom ?? '' }}">
+                {% if erreurs.nom is defined %}<span class="erreur">{{ erreurs.nom }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="email">E-mail professionnel *</label>
+                <input class="input" type="email" id="email" name="email" value="{{ saisie.email ?? '' }}" placeholder="prenom.nom@{{ domaine }}">
+                {% if erreurs.email is defined %}<span class="erreur">{{ erreurs.email }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="telephone">Téléphone</label>
+                <input class="input" id="telephone" name="telephone" value="{{ saisie.telephone ?? '' }}">
+            </div>
+        </div>
+
+        <div class="partie">Poste et droits</div>
+        <div class="grille-2">
+            <div class="champ">
+                <label for="fonction">Fonction *</label>
+                <input class="input" id="fonction" name="fonction" value="{{ saisie.fonction ?? '' }}" placeholder="Ex. Responsable Crédit">
+                {% if erreurs.fonction is defined %}<span class="erreur">{{ erreurs.fonction }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="role">Rôle *</label>
+                <select class="input" id="role" name="role">
+                    {% for code, libelle in roles %}
+                        <option value="{{ code }}" {{ (saisie.role ?? 'ROLE_MANAGER') == code ? 'selected' }}>{{ libelle }}</option>
+                    {% endfor %}
+                </select>
+                {% if erreurs.role is defined %}<span class="erreur">{{ erreurs.role }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="departement">Département *</label>
+                <select class="input" id="departement" name="departement">
+                    <option value="">Choisir…</option>
+                    {% for dep in departements %}
+                        <option value="{{ dep.id }}" {{ (saisie.departement ?? '') == dep.id ? 'selected' }}>{{ dep.nom }}{{ dep.responsable ? ' (responsable : ' ~ dep.responsable.nomComplet ~ ')' : ' (sans responsable)' }}</option>
+                    {% endfor %}
+                </select>
+                {% if erreurs.departement is defined %}<span class="erreur">{{ erreurs.departement }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="n1">N+1 du chef de département</label>
+                <select class="input" id="n1" name="n1">
+                    <option value="">Aucun</option>
+                    {% for r in responsables %}
+                        <option value="{{ r.id }}" {{ (saisie.n1 ?? '') == r.id ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }}</option>
+                    {% endfor %}
+                </select>
+                <span class="aide">Uniquement si la case « Chef de département » est cochée : qui signe ses propres FED (par exemple la DG).</span>
+            </div>
+        </div>
+
+        <label class="case"><input type="checkbox" name="responsable" {{ saisie.responsable is defined ? 'checked' }}> Chef de département : devient le N+1 de tous les membres du département choisi (remplace le responsable actuel)</label>
+        <label class="case"><input type="checkbox" name="facilities" {{ saisie.facilities is defined ? 'checked' }}> Membre de Facilities (effectue les achats et tire la FED finale)</label>
+        <label class="case"><input type="checkbox" name="compteMenuesDepenses" {{ saisie.compteMenuesDepenses is defined ? 'checked' }}> Ouvrir un compte menues dépenses</label>
+
+        <div class="actions">
+            <a href="{{ path('utilisateurs') }}" class="btn btn-ghost">Annuler</a>
+            <button class="btn btn-primary">Créer le compte</button>
+        </div>
+    </form>
+{% endblock %}

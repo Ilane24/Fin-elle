@@ -31,7 +31,7 @@ security:
                 target: connexion
 
     access_control:
-        - { path: ^/(connexion|inscription|deconnexion), roles: PUBLIC_ACCESS }
+        - { path: ^/(connexion|inscription|deconnexion|espace-responsables), roles: PUBLIC_ACCESS }
         - { path: ^/(utilisateurs|departements|journal), roles: ROLE_ADMIN }
         - { path: ^/, roles: ROLE_USER }
 

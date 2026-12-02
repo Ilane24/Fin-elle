@@ -2,6 +2,7 @@
 
 namespace App\DataFixtures;
 
+use App\Command\CreerAdminCommand;
 use App\Entity\Demande;
 use App\Entity\Departement;
 use App\Entity\SignatureReference;
@@ -50,6 +51,8 @@ class AppFixtures extends Fixture
         ['aicha.traore', 'Aïcha', 'Traoré', 'Analyste crédit', 'CREDIT', 'ROLE_DEMANDEUR', false, null, null],
     ];
 
+    public const ADMIN_PAR_DEFAUT = ['admin@cofina-demo.com', CreerAdminCommand::MOT_DE_PASSE_PAR_DEFAUT];
+
     private const FACILITIES = ['serge.kouadio', 'fatou.diallo', 'koffi.nguessan'];
 
     public function __construct(
@@ -96,6 +99,18 @@ class AppFixtures extends Fixture
             }
         }
 
+        $manager->flush();
+
+        $administrateur = (new Utilisateur())
+            ->setPrenom('Administrateur')
+            ->setNom("Fin'Elle")
+            ->setEmail(self::ADMIN_PAR_DEFAUT[0])
+            ->setFonction("Administrateur de l'application")
+            ->setDepartement($departements['IT (Informatique Technology)'])
+            ->setRole('ROLE_ADMIN')
+            ->setMotDePasseProvisoire(true);
+        $administrateur->setMotDePasse($this->hasher->hashPassword($administrateur, self::ADMIN_PAR_DEFAUT[1]));
+        $manager->persist($administrateur);
         $manager->flush();
 
         foreach ($utilisateurs as $utilisateur) {
