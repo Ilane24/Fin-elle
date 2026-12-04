@@ -20,6 +20,8 @@
 | Mot de passe de départ | Choisi par la personne | **Provisoire**, généré par l'application, à changer à la 1re connexion |
 | Page d'arrivée | Tableau de bord | « À traiter » |
 
+**L'adresse `/espace-responsables` n'est affichée nulle part** : ni sur la page de connexion des collaborateurs, ni ailleurs dans les pages publiques. Les responsables la reçoivent de l'administrateur (elle figure sur la page des identifiants). Et même si quelqu'un la devine, un compte « Demandeur » y est refusé (« Accès refusé : cet espace est réservé aux responsables. »). La page de connexion des responsables est volontairement réduite au strict minimum : titre, e-mail, mot de passe, bouton.
+
 **Pourquoi pas une page publique « Créer un compte chef de département » ?** N'importe qui pourrait se déclarer chef et valider ses propres achats. Seul l'administrateur donne ces droits.
 
 ### Le parcours d'un nouveau chef de département
@@ -100,6 +102,30 @@ Une seule colonne : `mot_de_passe_provisoire` (0 ou 1), à 0 par défaut pour le
     public function setMotDePasseProvisoire(bool $provisoire): static
     {
         $this->motDePasseProvisoire = $provisoire;
+
+        return $this;
+    }
+
+    public function isEnAttenteValidation(): bool
+    {
+        return $this->enAttenteValidation;
+    }
+
+    public function setEnAttenteValidation(bool $enAttente): static
+    {
+        $this->enAttenteValidation = $enAttente;
+
+        return $this;
+    }
+
+    public function isChefDemande(): bool
+    {
+        return $this->chefDemande;
+    }
+
+    public function setChefDemande(bool $chefDemande): static
+    {
+        $this->chefDemande = $chefDemande;
 
         return $this;
     }
@@ -189,15 +215,11 @@ Deux adresses, **un seul gabarit** (`securite/connexion.html.twig`) qui change s
 ```twig
 {% extends 'base_simple.html.twig' %}
 
-{% block title %}{{ espace == 'responsables' ? 'Espace responsables' : 'Connexion' }}{% endblock %}
+{% block title %}Connexion{% endblock %}
 
 {% block body %}
-    {% if espace == 'responsables' %}
-        <span class="badge b-info">Espace responsables et administration</span>
-        <h1>Connexion responsables</h1>
-        <p class="muted">Chefs de département (N+1), RAL/HF, CFO, Direction Générale, Comptabilité et administrateurs.</p>
-    {% else %}
-        <h1>Connexion</h1>
+    <h1>{{ espace == 'responsables' ? 'Connexion responsables' : 'Connexion' }}</h1>
+    {% if espace != 'responsables' %}
         <p class="muted">Accès réservé aux collaborateurs.</p>
     {% endif %}
 
@@ -223,11 +245,8 @@ Deux adresses, **un seul gabarit** (`securite/connexion.html.twig`) qui change s
         <button class="btn btn-primary btn-large" type="submit">Se connecter</button>
     </form>
 
-    {% if espace == 'responsables' %}
-        <p class="bas-de-carte">Les comptes responsables sont créés par l'administrateur.<br><a href="{{ path('connexion') }}">← Espace collaborateurs</a></p>
-    {% else %}
+    {% if espace != 'responsables' %}
         <p class="bas-de-carte">Pas encore de compte ? <a href="{{ path('inscription') }}">Créer un compte</a></p>
-        <p class="bas-de-carte"><a href="{{ path('connexion_responsables') }}">Espace responsables et administration →</a></p>
     {% endif %}
 {% endblock %}
 ```
@@ -264,6 +283,9 @@ class VerificationCompte implements UserCheckerInterface
 
     public function checkPreAuth(UserInterface $utilisateur): void
     {
+        if ($utilisateur instanceof Utilisateur && $utilisateur->isEnAttenteValidation()) {
+            throw new CustomUserMessageAccountStatusException("Votre compte est en attente de validation par l'administrateur.");
+        }
         if ($utilisateur instanceof Utilisateur && !$utilisateur->isActif()) {
             throw new CustomUserMessageAccountStatusException("Ce compte est désactivé. Contactez l'administrateur.");
         }
@@ -273,7 +295,7 @@ class VerificationCompte implements UserCheckerInterface
     {
         $espace = $this->requetes->getCurrentRequest()?->request->get('espace');
         if ($espace === 'responsables' && $utilisateur instanceof Utilisateur && !$utilisateur->estResponsableOuAdministration()) {
-            throw new CustomUserMessageAccountStatusException("Cet espace est réservé aux chefs de département, aux validateurs et à l'administration. Connectez-vous par l'espace collaborateurs.");
+            throw new CustomUserMessageAccountStatusException("Accès refusé : cet espace est réservé aux responsables.");
         }
     }
 }
@@ -318,7 +340,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class PremiereConnexionSubscriber implements EventSubscriberInterface
 {
-    private const ROUTES_TOUJOURS_AUTORISEES = ['connexion', 'connexion_responsables', 'deconnexion', 'inscription'];
+    private const ROUTES_TOUJOURS_AUTORISEES = ['connexion', 'connexion_responsables', 'deconnexion', 'inscription', 'inscription_responsables'];
 
     public function __construct(private Security $security, private UrlGeneratorInterface $urls)
     {

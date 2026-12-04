@@ -9,14 +9,13 @@
 
 {% block body %}
     {% import _self as f %}
-    <span class="badge b-info">Espace responsables et administration</span>
     <h1>Créer un compte responsable</h1>
-    <p class="muted">Pour les chefs de département (N+1), RAL/HF, CFO, Direction Générale, Comptabilité et administrateurs. Les champs marqués * sont obligatoires.</p>
+    <p class="muted">Les champs marqués * sont obligatoires.</p>
 
     {% if aucunAdministrateur %}
         <div class="alert alert-warning"><b>Aucun administrateur n'existe encore.</b><p>Le compte créé maintenant deviendra le premier administrateur de Fin'Elle et sera actif immédiatement.</p></div>
     {% else %}
-        <div class="alert alert-info"><b>Validation par l'administrateur</b><p>Votre compte sera actif dès qu'un administrateur l'aura validé.</p></div>
+        <p class="muted">Votre compte sera actif après validation par l'administrateur.</p>
     {% endif %}
     {% if erreurs.formulaire is defined %}<div class="alert alert-error">{{ erreurs.formulaire }}</div>{% endif %}
 

@@ -28,7 +28,7 @@ class VerificationCompte implements UserCheckerInterface
     {
         $espace = $this->requetes->getCurrentRequest()?->request->get('espace');
         if ($espace === 'responsables' && $utilisateur instanceof Utilisateur && !$utilisateur->estResponsableOuAdministration()) {
-            throw new CustomUserMessageAccountStatusException("Cet espace est réservé aux chefs de département, aux validateurs et à l'administration. Connectez-vous par l'espace collaborateurs.");
+            throw new CustomUserMessageAccountStatusException("Accès refusé : cet espace est réservé aux responsables.");
         }
     }
 }

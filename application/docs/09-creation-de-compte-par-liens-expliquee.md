@@ -9,7 +9,7 @@
 | | Lien collaborateurs | Lien responsables et administrateurs |
 |---|---|---|
 | Adresse | `/inscription` | `/inscription-responsables/<clé secrète>` |
-| Qui le connaît | Tout le monde (lien en bas de la page de connexion) | Seulement ceux à qui l'administrateur le donne |
+| Qui le connaît | Tout le monde (lien « Créer un compte » de la page de connexion) | Seulement ceux à qui l'administrateur le donne |
 | Rôle du compte créé | Toujours « Demandeur » | Choisi dans le formulaire : Manager (N+1), RAL/HF, CFO, DG, Comptabilité, Administrateur |
 | Case « Je suis chef de ce département » | Non | Oui |
 | Le compte est actif | Tout de suite | **Après validation par un administrateur** |
@@ -280,14 +280,13 @@ Ligne par ligne, l'essentiel :
 
 {% block body %}
     {% import _self as f %}
-    <span class="badge b-info">Espace responsables et administration</span>
     <h1>Créer un compte responsable</h1>
-    <p class="muted">Pour les chefs de département (N+1), RAL/HF, CFO, Direction Générale, Comptabilité et administrateurs. Les champs marqués * sont obligatoires.</p>
+    <p class="muted">Les champs marqués * sont obligatoires.</p>
 
     {% if aucunAdministrateur %}
         <div class="alert alert-warning"><b>Aucun administrateur n'existe encore.</b><p>Le compte créé maintenant deviendra le premier administrateur de Fin'Elle et sera actif immédiatement.</p></div>
     {% else %}
-        <div class="alert alert-info"><b>Validation par l'administrateur</b><p>Votre compte sera actif dès qu'un administrateur l'aura validé.</p></div>
+        <p class="muted">Votre compte sera actif après validation par l'administrateur.</p>
     {% endif %}
     {% if erreurs.formulaire is defined %}<div class="alert alert-error">{{ erreurs.formulaire }}</div>{% endif %}
 
@@ -435,7 +434,7 @@ class VerificationCompte implements UserCheckerInterface
     {
         $espace = $this->requetes->getCurrentRequest()?->request->get('espace');
         if ($espace === 'responsables' && $utilisateur instanceof Utilisateur && !$utilisateur->estResponsableOuAdministration()) {
-            throw new CustomUserMessageAccountStatusException("Cet espace est réservé aux chefs de département, aux validateurs et à l'administration. Connectez-vous par l'espace collaborateurs.");
+            throw new CustomUserMessageAccountStatusException("Accès refusé : cet espace est réservé aux responsables.");
         }
     }
 }
