@@ -14,6 +14,55 @@
         </div>
     </div>
 
+    <div class="card sans-survol">
+        <div class="card-head"><h2>Liens d'inscription</h2></div>
+        <div class="liens-inscription">
+            <div>
+                <b>Collaborateurs (utilisateurs standards)</b>
+                <span class="aide">Public. Le compte créé est toujours « Demandeur » et actif tout de suite.</span>
+                <div class="groupe-boutons"><input class="input" readonly value="{{ url('inscription') }}" id="lienCollaborateurs"><button type="button" class="btn btn-ghost btn-petit" data-copier="#lienCollaborateurs">Copier</button></div>
+            </div>
+            <div>
+                <b>Responsables et administrateurs</b>
+                <span class="aide">Secret : à donner uniquement aux chefs de département, validateurs et administrateurs. Chaque compte créé attend votre validation ci-dessous.</span>
+                <div class="groupe-boutons"><input class="input" readonly value="{{ url('inscription_responsables', {cle: cle}) }}" id="lienResponsables"><button type="button" class="btn btn-ghost btn-petit" data-copier="#lienResponsables">Copier</button></div>
+            </div>
+        </div>
+    </div>
+
+    {% if enAttente %}
+        <div class="card sans-survol">
+            <div class="card-head"><h2>Demandes de compte responsable en attente</h2><span class="badge b-warning">{{ enAttente|length }}</span></div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Personne</th><th>Rôle demandé</th><th>Département</th><th>Demandé le</th><th></th></tr></thead>
+                    <tbody>
+                    {% for u in enAttente %}
+                        <tr>
+                            <td><b>{{ u.nomComplet }}</b><div class="muted petit">{{ u.email }} · {{ u.fonction }}</div></td>
+                            <td>{{ u.roleLibelle }}{% if u.chefDemande %} <span class="badge b-info">Chef de département</span>{% endif %}</td>
+                            <td>{{ u.departement }}</td>
+                            <td>{{ u.creeLe|date('d/m/Y H:i') }}</td>
+                            <td>
+                                <div class="groupe-boutons">
+                                    <form method="post" action="{{ path('utilisateur_valider', {id: u.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('demande' ~ u.id) }}">
+                                        <button class="btn btn-success btn-petit">Valider</button>
+                                    </form>
+                                    <form method="post" action="{{ path('utilisateur_refuser', {id: u.id}) }}" onsubmit="return confirm('Refuser et supprimer cette demande ?')">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('demande' ~ u.id) }}">
+                                        <button class="btn btn-ghost btn-petit">Refuser</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+
     <div class="table-wrap">
         <table id="tableUtilisateurs">
             <thead>

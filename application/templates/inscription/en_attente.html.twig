@@ -1,0 +1,13 @@
+{% extends 'base_simple.html.twig' %}
+
+{% block title %}Demande envoyée{% endblock %}
+
+{% block body %}
+    <h1>Demande envoyée</h1>
+    <div class="alert alert-success">
+        <b>Votre compte {{ u.roleLibelle }} a bien été créé.</b>
+        <p>Il est en attente de validation par l'administrateur, qui vient d'être prévenu. Vous pourrez vous connecter dès qu'il l'aura validé.</p>
+    </div>
+    <p class="muted">{{ u.nomComplet }} · {{ u.email }} · {{ u.departement }}{{ u.chefDemande ? ' · chef de département' }}</p>
+    <p class="bas-de-carte"><a href="{{ path('connexion_responsables') }}">Aller à la connexion responsables</a></p>
+{% endblock %}

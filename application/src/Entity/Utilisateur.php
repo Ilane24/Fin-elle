@@ -70,6 +70,12 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(options: ['default' => false])]
     private bool $motDePasseProvisoire = false;
 
+    #[ORM\Column(options: ['default' => false])]
+    private bool $enAttenteValidation = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $chefDemande = false;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $creeLe;
 
@@ -294,6 +300,30 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function setMotDePasseProvisoire(bool $provisoire): static
     {
         $this->motDePasseProvisoire = $provisoire;
+
+        return $this;
+    }
+
+    public function isEnAttenteValidation(): bool
+    {
+        return $this->enAttenteValidation;
+    }
+
+    public function setEnAttenteValidation(bool $enAttente): static
+    {
+        $this->enAttenteValidation = $enAttente;
+
+        return $this;
+    }
+
+    public function isChefDemande(): bool
+    {
+        return $this->chefDemande;
+    }
+
+    public function setChefDemande(bool $chefDemande): static
+    {
+        $this->chefDemande = $chefDemande;
 
         return $this;
     }

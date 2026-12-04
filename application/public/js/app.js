@@ -6,6 +6,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 5000);
     });
 
+    document.querySelectorAll('[data-copier]').forEach((bouton) => {
+        bouton.addEventListener('click', () => {
+            const champ = document.querySelector(bouton.dataset.copier);
+            champ.select();
+            const copie = navigator.clipboard
+                ? navigator.clipboard.writeText(champ.value)
+                : Promise.resolve(document.execCommand('copy'));
+            copie.then(() => {
+                bouton.textContent = 'Copié !';
+                setTimeout(() => { bouton.textContent = 'Copier'; }, 2000);
+            });
+        });
+    });
+
     document.querySelectorAll('[data-filtre-tableau]').forEach((champ) => {
         const tableau = document.querySelector(champ.dataset.filtreTableau);
         champ.addEventListener('input', () => {

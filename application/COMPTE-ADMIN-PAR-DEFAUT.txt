@@ -29,6 +29,29 @@ DG, Comptabilité) et des autres administrateurs.
    Mot de passe provisoire : Admin2026
 
 ----------------------------------------------------------------
+ 3. AUTRE MÉTHODE : PAR LE LIEN DES RESPONSABLES
+----------------------------------------------------------------
+
+   Le site a deux liens d'inscription :
+
+   - Collaborateurs (utilisateurs standards), public :
+        http://<adresse du site>/inscription
+
+   - Responsables et administrateurs, secret :
+        http://<adresse du site>/inscription-responsables/<clé>
+     La clé est la valeur APP_CLE_RESPONSABLES du fichier .env.local
+     (sur le Mac : dans le fichier .env).
+
+   Si AUCUN administrateur n'existe encore, le premier compte créé
+   avec le lien des responsables devient automatiquement
+   administrateur et peut se connecter tout de suite.
+   Ensuite, chaque compte créé avec ce lien attend la validation
+   d'un administrateur (Administration > Utilisateurs).
+
+   Les deux liens sont affichés, avec un bouton "Copier", en haut
+   de la page Administration > Utilisateurs.
+
+----------------------------------------------------------------
  CE QUI SE PASSE À LA PREMIÈRE CONNEXION
 ----------------------------------------------------------------
 

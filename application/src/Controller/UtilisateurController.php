@@ -19,11 +19,47 @@ use Symfony\Component\Routing\Attribute\Route;
 class UtilisateurController extends AbstractController
 {
     #[Route('/utilisateurs', name: 'utilisateurs')]
-    public function index(UtilisateurRepository $utilisateurs): Response
+    public function index(UtilisateurRepository $utilisateurs, #[Autowire('%env(APP_CLE_RESPONSABLES)%')] string $cle): Response
     {
         return $this->render('utilisateur/index.html.twig', [
-            'utilisateurs' => $utilisateurs->findBy([], ['nom' => 'ASC']),
+            'utilisateurs' => $utilisateurs->findBy(['enAttenteValidation' => false], ['nom' => 'ASC']),
+            'enAttente' => $utilisateurs->findBy(['enAttenteValidation' => true], ['creeLe' => 'ASC']),
+            'cle' => $cle,
         ]);
+    }
+
+    #[Route('/utilisateurs/{id}/valider', name: 'utilisateur_valider', methods: ['POST'])]
+    public function valider(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Responsables $responsables, Journal $journal): Response
+    {
+        if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
+            $utilisateur->setEnAttenteValidation(false)->setActif(true);
+            $em->flush();
+            $message = sprintf('Compte de %s validé : la personne peut se connecter.', $utilisateur->getNomComplet());
+            if ($utilisateur->isChefDemande()) {
+                $responsables->designer($utilisateur->getDepartement(), $utilisateur, $this->getUser());
+                $utilisateur->setChefDemande(false);
+                $em->flush();
+                $message .= sprintf(' Elle est maintenant chef (N+1) du département %s.', $utilisateur->getDepartement());
+            }
+            $journal->noter('Validation d\'une demande de compte responsable', $utilisateur->getEmail());
+            $this->addFlash('success', $message);
+        }
+
+        return $this->redirectToRoute('utilisateurs');
+    }
+
+    #[Route('/utilisateurs/{id}/refuser', name: 'utilisateur_refuser', methods: ['POST'])]
+    public function refuser(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Journal $journal): Response
+    {
+        if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
+            $email = $utilisateur->getEmail();
+            $em->remove($utilisateur);
+            $em->flush();
+            $journal->noter('Refus d\'une demande de compte responsable', $email);
+            $this->addFlash('success', sprintf('Demande de %s refusée et supprimée.', $email));
+        }
+
+        return $this->redirectToRoute('utilisateurs');
     }
 
     #[Route('/utilisateurs/nouveau', name: 'utilisateur_nouveau')]

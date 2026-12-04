@@ -298,3 +298,6 @@ td.num, th.num { text-align: right; }
 .champ > .partie-libelle { font-size: 13px; font-weight: 600; }
 .champ-departement { min-width: 260px; }
 .pile-serree { display: grid; gap: 6px; }
+.liens-inscription { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.liens-inscription > div { display: grid; gap: 6px; align-content: start; }
+.liens-inscription .input { flex: 1; font-size: 13px; }

@@ -15,6 +15,7 @@ La maquette d'origine se trouve dans le dossier `../maquette` et n'est pas modif
 | `docs/05-circuit-complet-explique.md` | Étape 4 : le circuit complet (FED, N+1, RAL/HF, CFO, menue dépense, bon de commande, achat 72 h, PDF, notifications, administration), code et explications |
 | `docs/07-departements-et-n1-expliques.md` | Changement : liste des départements de Fin'Elle, le N+1 est le responsable du département |
 | `docs/08-comptes-responsables-et-connexion-expliques.md` | Changement : espace responsables, comptes créés par l'admin avec mot de passe provisoire, RAL/HF |
+| `docs/09-creation-de-compte-par-liens-expliquee.md` | Changement : un lien d'inscription collaborateurs, un lien secret responsables et administrateurs (validation par l'admin) |
 | `docs/06-mise-en-production.md` | Installer l'application sur le serveur de l'entreprise (mode production, secrets, Apache, sauvegardes) |
 
 ## Démarrage rapide
@@ -28,7 +29,12 @@ composer start     # démarre le site sur http://localhost:8000 (Ctrl + C pour l
 Deux pages de connexion :
 
 - **Espace collaborateurs** : <http://localhost:8000/connexion> (et « Créer un compte » pour les utilisateurs standards) ;
-- **Espace responsables et administration** : <http://localhost:8000/espace-responsables> (chefs de département, RAL/HF, CFO, DG, Comptabilité, administrateurs). Ces comptes sont créés par l'administrateur avec un mot de passe provisoire.
+- **Espace responsables et administration** : <http://localhost:8000/espace-responsables> (chefs de département, RAL/HF, CFO, DG, Comptabilité, administrateurs).
+
+Deux liens de création de compte (affichés dans Administration › Utilisateurs, avec un bouton « Copier ») :
+
+- **Collaborateurs** : <http://localhost:8000/inscription> ;
+- **Responsables et administrateurs** : `http://localhost:8000/inscription-responsables/<APP_CLE_RESPONSABLES>` (clé dans `.env`). Le compte attend la validation d'un administrateur ; s'il n'existe encore aucun administrateur, le premier compte créé devient administrateur.
 
 **Compte administrateur par défaut** : voir `COMPTE-ADMIN-PAR-DEFAUT.txt` (`admin@cofina-demo.com` / `Admin2026`, à changer à la première connexion).
 

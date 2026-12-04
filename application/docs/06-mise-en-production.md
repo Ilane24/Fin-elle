@@ -49,9 +49,10 @@ Générer d'abord deux valeurs secrètes :
 ```bash
 php -r "echo bin2hex(random_bytes(16)), PHP_EOL;"
 php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
+php -r "echo bin2hex(random_bytes(12)), PHP_EOL;"
 ```
 
-La première ligne affichée sert pour `APP_SECRET`, la seconde pour `APP_SIGNATURE_KEY`. Créer ensuite `.env.local` :
+La première ligne affichée sert pour `APP_SECRET`, la deuxième pour `APP_SIGNATURE_KEY`, la troisième pour `APP_CLE_RESPONSABLES`. Créer ensuite `.env.local` :
 
 ```dotenv
 APP_ENV=prod
@@ -60,6 +61,7 @@ APP_SECRET=coller_ici_la_premiere_valeur
 DATABASE_URL="mysql://finelle:MotDePasseSolide@127.0.0.1:3306/finelle?serverVersion=8.0.32&charset=utf8mb4"
 APP_DOMAINE_EMAIL=cofina.ci
 APP_SIGNATURE_KEY=coller_ici_la_seconde_valeur
+APP_CLE_RESPONSABLES=coller_ici_la_troisieme_valeur
 ```
 
 | Ligne | Explication |
@@ -70,6 +72,7 @@ APP_SIGNATURE_KEY=coller_ici_la_seconde_valeur
 | `DATABASE_URL` | Utilisateur MySQL, mot de passe, adresse, port (3306 en général, 8889 seulement sous MAMP) et nom de la base |
 | `APP_DOMAINE_EMAIL` | Seules les adresses `@cofina.ci` pourront créer un compte (mettre le vrai domaine) |
 | `APP_SIGNATURE_KEY` | La clé qui chiffre les signatures |
+| `APP_CLE_RESPONSABLES` | La partie secrète du lien d'inscription des responsables et administrateurs (`/inscription-responsables/<clé>`). La changer rend l'ancien lien inutilisable |
 
 > ⚠️ **`APP_SIGNATURE_KEY` ne doit plus jamais changer** une fois que des signatures sont enregistrées : avec une autre clé, elles deviennent illisibles. Conservez-la dans un endroit sûr (coffre-fort de mots de passe), en plus du serveur. Ne réutilisez **pas** la clé de démonstration du fichier `.env`.
 
@@ -92,6 +95,7 @@ php bin/console cache:clear
 ```
 
 - La première commande crée toutes les tables (les migrations sont rejouées dans l'ordre).
+- Pour le premier administrateur, trois possibilités : la commande ci-dessous, sa variante `--par-defaut`, ou **le lien des responsables** (`/inscription-responsables/<APP_CLE_RESPONSABLES>`) : tant qu'aucun administrateur n'existe, le premier compte créé par ce lien devient administrateur.
 - La deuxième pose quelques questions (e-mail, prénom, nom, fonction, département, mot de passe) et crée le compte administrateur. **Variante** : `php bin/console app:creer-admin --par-defaut` crée sans question le compte `admin@<votre domaine>` avec le mot de passe provisoire `Admin2026`, qu'il faudra changer à la première connexion (voir le fichier `COMPTE-ADMIN-PAR-DEFAUT.txt`).
 - La troisième prépare le cache de production.
 

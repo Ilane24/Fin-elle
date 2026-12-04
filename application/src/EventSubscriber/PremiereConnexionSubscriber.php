@@ -12,7 +12,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class PremiereConnexionSubscriber implements EventSubscriberInterface
 {
-    private const ROUTES_TOUJOURS_AUTORISEES = ['connexion', 'connexion_responsables', 'deconnexion', 'inscription'];
+    private const ROUTES_TOUJOURS_AUTORISEES = ['connexion', 'connexion_responsables', 'deconnexion', 'inscription', 'inscription_responsables'];
 
     public function __construct(private Security $security, private UrlGeneratorInterface $urls)
     {

@@ -35,7 +35,7 @@
     </form>
 
     {% if espace == 'responsables' %}
-        <p class="bas-de-carte">Les comptes responsables sont créés par l'administrateur.<br><a href="{{ path('connexion') }}">← Espace collaborateurs</a></p>
+        <p class="bas-de-carte">Pas encore de compte ? Utilisez le lien d'inscription responsables fourni par l'administrateur.<br><a href="{{ path('connexion') }}">← Espace collaborateurs</a></p>
     {% else %}
         <p class="bas-de-carte">Pas encore de compte ? <a href="{{ path('inscription') }}">Créer un compte</a></p>
         <p class="bas-de-carte"><a href="{{ path('connexion_responsables') }}">Espace responsables et administration →</a></p>

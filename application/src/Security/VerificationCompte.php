@@ -16,6 +16,9 @@ class VerificationCompte implements UserCheckerInterface
 
     public function checkPreAuth(UserInterface $utilisateur): void
     {
+        if ($utilisateur instanceof Utilisateur && $utilisateur->isEnAttenteValidation()) {
+            throw new CustomUserMessageAccountStatusException("Votre compte est en attente de validation par l'administrateur.");
+        }
         if ($utilisateur instanceof Utilisateur && !$utilisateur->isActif()) {
             throw new CustomUserMessageAccountStatusException("Ce compte est désactivé. Contactez l'administrateur.");
         }
