@@ -761,7 +761,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class Circuit
 {
-    private const ROLES_QUI_VOIENT_TOUT = ['ROLE_ADMIN', 'ROLE_RAF', 'ROLE_CFO', 'ROLE_DG', 'ROLE_COMPTA'];
+    private const ROLES_QUI_VOIENT_TOUT = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_RAF', 'ROLE_CFO', 'ROLE_DG', 'ROLE_COMPTA'];
     private const ETAPES_SANS_SAISIE = ['attente_raf', 'attente_cfo', 'md_raf', 'md_dc', 'md_dg'];
 
     public function __construct(
@@ -1187,6 +1187,13 @@ class Notificateur
     {
         foreach ($this->utilisateurs->findBy(['role' => $role, 'actif' => true]) as $utilisateur) {
             $this->notifier($utilisateur, $demande, $message);
+        }
+    }
+
+    public function notifierAdministrateurs(string $message): void
+    {
+        foreach ($this->utilisateurs->findBy(['role' => Utilisateur::ROLES_ADMINISTRATION, 'actif' => true]) as $administrateur) {
+            $this->em->persist(new Notification($administrateur, null, $message));
         }
     }
 
@@ -2022,11 +2029,49 @@ use Symfony\Component\Routing\Attribute\Route;
 class UtilisateurController extends AbstractController
 {
     #[Route('/utilisateurs', name: 'utilisateurs')]
-    public function index(UtilisateurRepository $utilisateurs): Response
+    public function index(UtilisateurRepository $utilisateurs, #[Autowire('%env(APP_CLE_RESPONSABLES)%')] string $cle): Response
     {
         return $this->render('utilisateur/index.html.twig', [
-            'utilisateurs' => $utilisateurs->findBy([], ['nom' => 'ASC']),
+            'utilisateurs' => $utilisateurs->findBy(['enAttenteValidation' => false], ['nom' => 'ASC']),
+            'enAttente' => $utilisateurs->findBy(['enAttenteValidation' => true], ['creeLe' => 'ASC']),
+            'cle' => $cle,
         ]);
+    }
+
+    #[Route('/utilisateurs/{id}/valider', name: 'utilisateur_valider', methods: ['POST'])]
+    public function valider(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Responsables $responsables, Journal $journal): Response
+    {
+        $this->verifierDroits($utilisateur);
+        if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
+            $utilisateur->setEnAttenteValidation(false)->setActif(true);
+            $em->flush();
+            $message = sprintf('Compte de %s validé : la personne peut se connecter.', $utilisateur->getNomComplet());
+            if ($utilisateur->isChefDemande()) {
+                $responsables->designer($utilisateur->getDepartement(), $utilisateur, $this->getUser());
+                $utilisateur->setChefDemande(false);
+                $em->flush();
+                $message .= sprintf(' Elle est maintenant chef (N+1) du département %s.', $utilisateur->getDepartement());
+            }
+            $journal->noter('Validation d\'une demande de compte responsable', $utilisateur->getEmail());
+            $this->addFlash('success', $message);
+        }
+
+        return $this->redirectToRoute('utilisateurs');
+    }
+
+    #[Route('/utilisateurs/{id}/refuser', name: 'utilisateur_refuser', methods: ['POST'])]
+    public function refuser(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Journal $journal): Response
+    {
+        $this->verifierDroits($utilisateur);
+        if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
+            $email = $utilisateur->getEmail();
+            $em->remove($utilisateur);
+            $em->flush();
+            $journal->noter('Refus d\'une demande de compte responsable', $email);
+            $this->addFlash('success', sprintf('Demande de %s refusée et supprimée.', $email));
+        }
+
+        return $this->redirectToRoute('utilisateurs');
     }
 
     #[Route('/utilisateurs/nouveau', name: 'utilisateur_nouveau')]
@@ -2063,15 +2108,18 @@ class UtilisateurController extends AbstractController
             } elseif ($utilisateurs->findOneBy(['email' => $email])) {
                 $erreurs['email'] = 'Un compte existe déjà avec cette adresse.';
             }
-            if (!isset(Utilisateur::ROLES[$champ('role')])) {
+            if (!isset($this->moi()->rolesAttribuables()[$champ('role')])) {
                 $erreurs['role'] = 'Choisissez un rôle.';
             }
             if ($departement === null) {
                 $erreurs['departement'] = 'Choisissez un département.';
             }
+            $motDePasse = $champ('motDePasse');
+            if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse)) {
+                $erreurs['motDePasse'] = '8 caractères minimum, dont au moins 1 chiffre.';
+            }
 
             if (!$erreurs) {
-                $motDePasse = $this->motDePasseProvisoire();
                 $utilisateur = (new Utilisateur())
                     ->setPrenom($champ('prenom'))
                     ->setNom($champ('nom'))
@@ -2094,7 +2142,7 @@ class UtilisateurController extends AbstractController
                     $utilisateur->setN1DuResponsable($n1);
                     $em->flush();
                 }
-                $journal->noter('Création d\'un compte par l\'administrateur', $email);
+                $journal->noter(sprintf('Création d\'un compte %s', $utilisateur->getRoleLibelle()), $email);
 
                 return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => true]);
             }
@@ -2103,23 +2151,30 @@ class UtilisateurController extends AbstractController
         return $this->render('utilisateur/nouveau.html.twig', [
             'saisie' => $saisie,
             'erreurs' => $erreurs,
-            'roles' => Utilisateur::ROLES,
+            'roles' => $this->moi()->rolesAttribuables(),
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
             'responsables' => $utilisateurs->findResponsables(),
             'domaine' => $domaine,
+            'motDePasseSuggere' => $saisie['motDePasse'] ?? $this->motDePasseProvisoire(),
         ]);
     }
 
     #[Route('/utilisateurs/{id}/reinitialiser', name: 'utilisateur_reinitialiser', methods: ['POST'])]
     public function reinitialiser(Request $request, Utilisateur $utilisateur, UserPasswordHasherInterface $hasher, EntityManagerInterface $em, Journal $journal): Response
     {
+        $this->verifierDroits($utilisateur);
+        $motDePasse = trim((string) $request->request->get('motDePasse'));
         if (!$this->isCsrfTokenValid('reinitialiser'.$utilisateur->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
 
             return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
         }
+        if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse)) {
+            $this->addFlash('error', 'Le mot de passe par défaut doit faire 8 caractères minimum, dont au moins 1 chiffre.');
 
-        $motDePasse = $this->motDePasseProvisoire();
+            return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
+        }
+
         $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse))->setMotDePasseProvisoire(true);
         $em->flush();
         $journal->noter('Réinitialisation du mot de passe', $utilisateur->getEmail());
@@ -2137,6 +2192,7 @@ class UtilisateurController extends AbstractController
         Journal $journal,
         Circuit $circuit,
     ): Response {
+        $this->verifierDroits($utilisateur);
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
@@ -2151,7 +2207,7 @@ class UtilisateurController extends AbstractController
             if ($champ('fonction') === '') {
                 $erreurs['fonction'] = 'Saisissez la fonction.';
             }
-            if (!isset(Utilisateur::ROLES[$champ('role')])) {
+            if (!isset($this->moi()->rolesAttribuables()[$champ('role')])) {
                 $erreurs['role'] = 'Choisissez un rôle.';
             } elseif ($resteResponsable && $champ('role') === 'ROLE_DEMANDEUR') {
                 $erreurs['role'] = 'Cette personne est responsable de son département : désignez d\'abord un autre responsable.';
@@ -2162,8 +2218,8 @@ class UtilisateurController extends AbstractController
             if ($resteResponsable && $n1 === $utilisateur) {
                 $erreurs['n1'] = 'Un responsable ne peut pas être son propre N+1.';
             }
-            if ($utilisateur === $this->getUser() && ($champ('role') !== 'ROLE_ADMIN' || !$request->request->has('actif'))) {
-                $erreurs['role'] = 'Vous ne pouvez pas retirer vos propres droits d\'administrateur ni désactiver votre compte.';
+            if ($utilisateur === $this->getUser() && ($champ('role') !== $utilisateur->getRole() || !$request->request->has('actif'))) {
+                $erreurs['role'] = 'Vous ne pouvez pas changer votre propre rôle ni désactiver votre propre compte.';
             }
 
             if (!$erreurs) {
@@ -2196,9 +2252,27 @@ class UtilisateurController extends AbstractController
             'u' => $utilisateur,
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
             'responsables' => $utilisateurs->findResponsables(),
-            'roles' => Utilisateur::ROLES,
+            'roles' => $this->moi()->rolesAttribuables(),
+            'motDePasseSuggere' => $this->motDePasseProvisoire(),
             'erreurs' => $erreurs,
         ]);
+    }
+
+    private function moi(): Utilisateur
+    {
+        $moi = $this->getUser();
+        if (!$moi instanceof Utilisateur) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $moi;
+    }
+
+    private function verifierDroits(Utilisateur $cible): void
+    {
+        if (!$this->moi()->peutGerer($cible)) {
+            throw $this->createAccessDeniedException('Seul le super administrateur peut gérer les comptes administrateurs.');
+        }
     }
 
     private function motDePasseProvisoire(): string
@@ -3638,10 +3712,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-#[AsCommand(name: 'app:creer-admin', description: 'Crée le premier compte administrateur (mise en production)')]
+#[AsCommand(name: 'app:creer-admin', description: 'Crée le compte super administrateur (mise en production)')]
 class CreerAdminCommand extends Command
 {
-    public const MOT_DE_PASSE_PAR_DEFAUT = 'Admin2026';
+    public const MOT_DE_PASSE_PAR_DEFAUT = 'SuperAdmin2026';
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -3655,22 +3729,22 @@ class CreerAdminCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('par-defaut', null, InputOption::VALUE_NONE, 'Crée admin@<domaine> avec le mot de passe provisoire Admin2026, à changer à la première connexion');
+        $this->addOption('par-defaut', null, InputOption::VALUE_NONE, 'Crée superadmin@<domaine> avec le mot de passe par défaut SuperAdmin2026, à changer à la première connexion');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $io->title("Création d'un compte administrateur");
+        $io->title("Création du compte super administrateur");
         $parDefaut = (bool) $input->getOption('par-defaut');
 
         if ($parDefaut) {
-            [$email, $prenom, $nom, $fonction, $nomDepartement, $motDePasse] = ['admin@'.$this->domaine, 'Administrateur', "Fin'Elle", "Administrateur de l'application", 'IT (Informatique Technology)', self::MOT_DE_PASSE_PAR_DEFAUT];
+            [$email, $prenom, $nom, $fonction, $nomDepartement, $motDePasse] = ['superadmin@'.$this->domaine, 'Super', 'Administrateur', "Super administrateur de l'application", 'IT (Informatique Technology)', self::MOT_DE_PASSE_PAR_DEFAUT];
         } else {
             $email = mb_strtolower(trim((string) $io->ask('Adresse e-mail professionnelle')));
             $prenom = trim((string) $io->ask('Prénom'));
             $nom = trim((string) $io->ask('Nom'));
-            $fonction = trim((string) $io->ask('Fonction', 'Administrateur'));
+            $fonction = trim((string) $io->ask('Fonction', 'Super administrateur'));
             $nomDepartement = trim((string) $io->ask('Département', 'IT (Informatique Technology)'));
             $motDePasse = (string) $io->askHidden('Mot de passe (8 caractères minimum, au moins un chiffre)');
         }
@@ -3697,7 +3771,7 @@ class CreerAdminCommand extends Command
             ->setPrenom($prenom)
             ->setEmail($email)
             ->setFonction($fonction)
-            ->setRole('ROLE_ADMIN')
+            ->setRole('ROLE_SUPER_ADMIN')
             ->setDepartement($departement)
             ->setMotDePasseProvisoire($parDefaut);
         $admin->setMotDePasse($this->hasher->hashPassword($admin, $motDePasse));
@@ -3705,8 +3779,8 @@ class CreerAdminCommand extends Command
         $this->em->flush();
 
         $io->success($parDefaut
-            ? sprintf('Administrateur par défaut créé : %s / %s. Ce mot de passe provisoire devra être changé à la première connexion.', $email, $motDePasse)
-            : sprintf('Administrateur %s créé. Connectez-vous avec %s : la signature sera demandée à la première connexion.', $admin->getNomComplet(), $email));
+            ? sprintf('Super administrateur créé : %s / %s. Ce mot de passe par défaut devra être changé à la première connexion.', $email, $motDePasse)
+            : sprintf('Super administrateur %s créé. Connectez-vous avec %s : la signature sera demandée à la première connexion.', $admin->getNomComplet(), $email));
 
         return Command::SUCCESS;
     }

@@ -38,7 +38,7 @@ class InscriptionResponsableController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $roles = array_diff_key(Utilisateur::ROLES, ['ROLE_DEMANDEUR' => true]);
+        $roles = array_diff_key(Utilisateur::ROLES, ['ROLE_DEMANDEUR' => true, 'ROLE_SUPER_ADMIN' => true]);
         $saisie = $request->request->all();
         $erreurs = [];
 
@@ -74,14 +74,14 @@ class InscriptionResponsableController extends AbstractController
             }
 
             if (!$erreurs) {
-                $premierAdministrateur = $utilisateurs->count(['role' => 'ROLE_ADMIN', 'actif' => true]) === 0;
+                $premierAdministrateur = $utilisateurs->count(['role' => 'ROLE_SUPER_ADMIN', 'actif' => true]) === 0;
                 $utilisateur = (new Utilisateur())
                     ->setNom($champ('nom'))
                     ->setPrenom($champ('prenom'))
                     ->setTelephone($champ('telephone') ?: null)
                     ->setEmail($email)
                     ->setFonction($champ('fonction'))
-                    ->setRole($premierAdministrateur ? 'ROLE_ADMIN' : $champ('role'))
+                    ->setRole($premierAdministrateur ? 'ROLE_SUPER_ADMIN' : $champ('role'))
                     ->setDepartement($departement)
                     ->setChefDemande(isset($saisie['chef']))
                     ->setN1DuResponsable(isset($saisie['chef']) ? $n1 : null)
@@ -98,8 +98,8 @@ class InscriptionResponsableController extends AbstractController
                         $em->flush();
                     }
                     $security->login($utilisateur, 'form_login', 'main');
-                    $journal->noter('Création du premier administrateur par le lien responsables', $email);
-                    $this->addFlash('success', 'Vous êtes le premier administrateur de Fin\'Elle. Enregistrez maintenant votre signature.');
+                    $journal->noter('Création du super administrateur par le lien responsables', $email);
+                    $this->addFlash('success', 'Vous êtes le super administrateur de Fin\'Elle. Enregistrez maintenant votre signature.');
 
                     return $this->redirectToRoute('signature');
                 }
@@ -119,7 +119,7 @@ class InscriptionResponsableController extends AbstractController
             'saisie' => $saisie,
             'erreurs' => $erreurs,
             'domaine' => $domaine,
-            'aucunAdministrateur' => $utilisateurs->count(['role' => 'ROLE_ADMIN', 'actif' => true]) === 0,
+            'aucunAdministrateur' => $utilisateurs->count(['role' => 'ROLE_SUPER_ADMIN', 'actif' => true]) === 0,
         ]);
     }
 }

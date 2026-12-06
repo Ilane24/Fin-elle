@@ -16,10 +16,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-#[AsCommand(name: 'app:creer-admin', description: 'Crée le premier compte administrateur (mise en production)')]
+#[AsCommand(name: 'app:creer-admin', description: 'Crée le compte super administrateur (mise en production)')]
 class CreerAdminCommand extends Command
 {
-    public const MOT_DE_PASSE_PAR_DEFAUT = 'Admin2026';
+    public const MOT_DE_PASSE_PAR_DEFAUT = 'SuperAdmin2026';
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -33,22 +33,22 @@ class CreerAdminCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('par-defaut', null, InputOption::VALUE_NONE, 'Crée admin@<domaine> avec le mot de passe provisoire Admin2026, à changer à la première connexion');
+        $this->addOption('par-defaut', null, InputOption::VALUE_NONE, 'Crée superadmin@<domaine> avec le mot de passe par défaut SuperAdmin2026, à changer à la première connexion');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $io->title("Création d'un compte administrateur");
+        $io->title("Création du compte super administrateur");
         $parDefaut = (bool) $input->getOption('par-defaut');
 
         if ($parDefaut) {
-            [$email, $prenom, $nom, $fonction, $nomDepartement, $motDePasse] = ['admin@'.$this->domaine, 'Administrateur', "Fin'Elle", "Administrateur de l'application", 'IT (Informatique Technology)', self::MOT_DE_PASSE_PAR_DEFAUT];
+            [$email, $prenom, $nom, $fonction, $nomDepartement, $motDePasse] = ['superadmin@'.$this->domaine, 'Super', 'Administrateur', "Super administrateur de l'application", 'IT (Informatique Technology)', self::MOT_DE_PASSE_PAR_DEFAUT];
         } else {
             $email = mb_strtolower(trim((string) $io->ask('Adresse e-mail professionnelle')));
             $prenom = trim((string) $io->ask('Prénom'));
             $nom = trim((string) $io->ask('Nom'));
-            $fonction = trim((string) $io->ask('Fonction', 'Administrateur'));
+            $fonction = trim((string) $io->ask('Fonction', 'Super administrateur'));
             $nomDepartement = trim((string) $io->ask('Département', 'IT (Informatique Technology)'));
             $motDePasse = (string) $io->askHidden('Mot de passe (8 caractères minimum, au moins un chiffre)');
         }
@@ -75,7 +75,7 @@ class CreerAdminCommand extends Command
             ->setPrenom($prenom)
             ->setEmail($email)
             ->setFonction($fonction)
-            ->setRole('ROLE_ADMIN')
+            ->setRole('ROLE_SUPER_ADMIN')
             ->setDepartement($departement)
             ->setMotDePasseProvisoire($parDefaut);
         $admin->setMotDePasse($this->hasher->hashPassword($admin, $motDePasse));
@@ -83,8 +83,8 @@ class CreerAdminCommand extends Command
         $this->em->flush();
 
         $io->success($parDefaut
-            ? sprintf('Administrateur par défaut créé : %s / %s. Ce mot de passe provisoire devra être changé à la première connexion.', $email, $motDePasse)
-            : sprintf('Administrateur %s créé. Connectez-vous avec %s : la signature sera demandée à la première connexion.', $admin->getNomComplet(), $email));
+            ? sprintf('Super administrateur créé : %s / %s. Ce mot de passe par défaut devra être changé à la première connexion.', $email, $motDePasse)
+            : sprintf('Super administrateur %s créé. Connectez-vous avec %s : la signature sera demandée à la première connexion.', $admin->getNomComplet(), $email));
 
         return Command::SUCCESS;
     }

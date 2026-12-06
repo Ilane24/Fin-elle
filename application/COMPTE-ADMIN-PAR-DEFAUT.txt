@@ -1,74 +1,78 @@
 ================================================================
- FIN'ELLE - COMPTE ADMINISTRATEUR PAR DÉFAUT
+ FIN'ELLE - COMPTE SUPER ADMINISTRATEUR PAR DÉFAUT
 ================================================================
 
-Ce compte sert à se connecter la première fois pour créer les
-comptes des chefs de département, des validateurs (RAL/HF, CFO,
-DG, Comptabilité) et des autres administrateurs.
+Le super administrateur a tous les droits. C'est le seul qui peut
+créer, modifier et réinitialiser les comptes ADMINISTRATEURS.
+Il crée aussi tous les autres comptes (collaborateurs, chefs de
+département, RAL/HF, CFO, DG, Comptabilité).
 
 ----------------------------------------------------------------
  1. SUR TON MAC (données de démonstration, après "composer base")
 ----------------------------------------------------------------
 
-   Adresse   : http://localhost:8000/espace-responsables
-   E-mail    : admin@cofina-demo.com
-   Mot de passe provisoire : Admin2026
+   Adresse      : http://localhost:8000/espace-responsables
+   E-mail       : superadmin@cofina-demo.com
+   Mot de passe : SuperAdmin2026   (par défaut, à changer)
 
 ----------------------------------------------------------------
  2. EN PRODUCTION (serveur de l'entreprise)
 ----------------------------------------------------------------
 
-   Le compte n'existe pas tant qu'on ne l'a pas créé. Dans le
-   dossier de l'application, taper UNE FOIS :
+   Dans le dossier de l'application, taper UNE FOIS :
 
       php bin/console app:creer-admin --par-defaut
 
-   Adresse   : http://<adresse du site>/espace-responsables
-   E-mail    : admin@<domaine de APP_DOMAINE_EMAIL>
-               (exemple : admin@cofina.ci)
-   Mot de passe provisoire : Admin2026
+   Adresse      : http://<adresse du site>/espace-responsables
+   E-mail       : superadmin@<domaine de APP_DOMAINE_EMAIL>
+                  (exemple : superadmin@cofina.ci)
+   Mot de passe : SuperAdmin2026   (par défaut, à changer)
 
 ----------------------------------------------------------------
- 3. AUTRE MÉTHODE : PAR LE LIEN DES RESPONSABLES
+ 3. PREMIÈRE CONNEXION
 ----------------------------------------------------------------
 
-   Le site a deux liens d'inscription :
-
-   - Collaborateurs (utilisateurs standards), public :
-        http://<adresse du site>/inscription
-
-   - Responsables et administrateurs, secret :
-        http://<adresse du site>/inscription-responsables/<clé>
-     La clé est la valeur APP_CLE_RESPONSABLES du fichier .env.local
-     (sur le Mac : dans le fichier .env).
-
-   Si AUCUN administrateur n'existe encore, le premier compte créé
-   avec le lien des responsables devient automatiquement
-   administrateur et peut se connecter tout de suite.
-   Ensuite, chaque compte créé avec ce lien attend la validation
-   d'un administrateur (Administration > Utilisateurs).
-
-   Les deux liens sont affichés, avec un bouton "Copier", en haut
-   de la page Administration > Utilisateurs.
-
-----------------------------------------------------------------
- CE QUI SE PASSE À LA PREMIÈRE CONNEXION
-----------------------------------------------------------------
-
-   1. Le site oblige à remplacer "Admin2026" par un mot de passe
-      personnel (8 caractères minimum, dont 1 chiffre).
+   1. Le site oblige à remplacer "SuperAdmin2026" par un mot de
+      passe personnel (8 caractères minimum, dont 1 chiffre).
    2. Il demande ensuite d'enregistrer la signature (3 essais).
-   3. Ensuite : Administration > Utilisateurs > "Nouveau compte".
-      Chaque compte créé reçoit un mot de passe provisoire affiché
-      une seule fois, que la personne change à sa 1re connexion.
+
+----------------------------------------------------------------
+ 4. CRÉER UN COMPTE (n'importe quel type)
+----------------------------------------------------------------
+
+   Administration > Utilisateurs > "Nouveau compte"
+   - Choisir le rôle (Demandeur, Manager, RAL/HF, CFO, DG,
+     Comptabilité, Administrateur, Super administrateur).
+   - "Mot de passe par défaut" : une proposition est déjà écrite,
+     vous pouvez la remplacer par le mot de passe de votre choix.
+   - Transmettre l'e-mail et ce mot de passe à la personne : à sa
+     première connexion, elle devra choisir son propre mot de passe.
+
+----------------------------------------------------------------
+ 5. MOT DE PASSE OUBLIÉ PAR UN UTILISATEUR
+----------------------------------------------------------------
+
+   Administration > Utilisateurs > Modifier (sur la ligne de la
+   personne) > en bas : "Mot de passe oublié"
+   - Écrire un nouveau mot de passe par défaut (ou garder la
+     proposition) > "Réinitialiser le mot de passe".
+   - L'utilisateur se connecte avec, puis choisit le sien.
+
+----------------------------------------------------------------
+ 6. QUI PEUT FAIRE QUOI
+----------------------------------------------------------------
+
+   Super administrateur : tous les comptes, y compris les
+                          administrateurs et super administrateurs.
+   Administrateur       : tous les comptes SAUF les comptes
+                          administrateurs (il ne les voit pas en
+                          modification et ne peut pas en créer).
 
 ----------------------------------------------------------------
  SÉCURITÉ
 ----------------------------------------------------------------
 
-   - "Admin2026" est connu de tous ceux qui lisent ce fichier :
+   - "SuperAdmin2026" est connu de tous ceux qui lisent ce fichier :
      connectez-vous et changez-le IMMÉDIATEMENT après l'installation.
    - Ne gardez pas ce fichier sur le serveur de production.
-   - Mot de passe oublié par un utilisateur : Administration >
-     Utilisateurs > Modifier > "Réinitialiser le mot de passe".
 ================================================================

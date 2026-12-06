@@ -30,7 +30,7 @@ class Notificateur
 
     public function notifierAdministrateurs(string $message): void
     {
-        foreach ($this->utilisateurs->findBy(['role' => 'ROLE_ADMIN', 'actif' => true]) as $administrateur) {
+        foreach ($this->utilisateurs->findBy(['role' => Utilisateur::ROLES_ADMINISTRATION, 'actif' => true]) as $administrateur) {
             $this->em->persist(new Notification($administrateur, null, $message));
         }
     }
