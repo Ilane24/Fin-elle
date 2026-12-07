@@ -17,7 +17,7 @@ La maquette d'origine se trouve dans le dossier `../maquette` et n'est pas modif
 | `docs/08-comptes-responsables-et-connexion-expliques.md` | Changement : espace responsables, comptes créés par l'admin avec mot de passe provisoire, RAL/HF |
 | `docs/09-creation-de-compte-par-liens-expliquee.md` | Changement : un lien d'inscription collaborateurs, un lien secret responsables et administrateurs (validation par l'admin) |
 | `docs/12-remplacant-du-n1-explique.md` | Changement : choisir un remplaçant pour valider la FED quand le N+1 est absent |
-| `docs/13-pdf-fed-fidele-au-word.md` | Changement : le PDF de la FED reproduit le formulaire Word 05SUP02V03 |
+| `docs/13-pdf-fed-fidele-au-word.md` | Changement : le PDF reproduit les formulaires Word (FED 05SUP02V03, fiche de menues dépenses, bon de commande 05SUP03V03) |
 | `docs/11-tous-les-formulaires.md` | **Le code de tous les formulaires du site**, où ils sont et comment les modifier |
 | `docs/06-mise-en-production.md` | Installer l'application sur le serveur de l'entreprise (mode production, secrets, Apache, sauvegardes) |
 
