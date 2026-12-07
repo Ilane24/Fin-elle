@@ -12,7 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class Circuit
 {
-    private const ROLES_QUI_VOIENT_TOUT = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_RAF', 'ROLE_CFO', 'ROLE_DG', 'ROLE_COMPTA'];
+    private const ROLES_QUI_VOIENT_TOUT = ['ROLE_ADMIN', 'ROLE_RAF', 'ROLE_CFO', 'ROLE_DG', 'ROLE_COMPTA'];
     private const ETAPES_SANS_SAISIE = ['attente_raf', 'attente_cfo', 'md_raf', 'md_dc', 'md_dg'];
 
     public function __construct(

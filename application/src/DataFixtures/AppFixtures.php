@@ -51,7 +51,7 @@ class AppFixtures extends Fixture
         ['aicha.traore', 'Aïcha', 'Traoré', 'Analyste crédit', 'CREDIT', 'ROLE_DEMANDEUR', false, null, null],
     ];
 
-    public const ADMIN_PAR_DEFAUT = ['superadmin@cofina-demo.com', CreerAdminCommand::MOT_DE_PASSE_PAR_DEFAUT];
+    public const ADMIN_PAR_DEFAUT = ['admin@cofina-demo.com', CreerAdminCommand::MOT_DE_PASSE_PAR_DEFAUT];
 
     private const FACILITIES = ['serge.kouadio', 'fatou.diallo', 'koffi.nguessan'];
 
@@ -102,12 +102,12 @@ class AppFixtures extends Fixture
         $manager->flush();
 
         $administrateur = (new Utilisateur())
-            ->setPrenom('Super')
-            ->setNom('Administrateur')
+            ->setPrenom('Administrateur')
+            ->setNom("Fin'Elle")
             ->setEmail(self::ADMIN_PAR_DEFAUT[0])
-            ->setFonction("Super administrateur de l'application")
+            ->setFonction("Administrateur de l'application")
             ->setDepartement($departements['IT (Informatique Technology)'])
-            ->setRole('ROLE_SUPER_ADMIN')
+            ->setRole('ROLE_ADMIN')
             ->setMotDePasseProvisoire(true);
         $administrateur->setMotDePasse($this->hasher->hashPassword($administrateur, self::ADMIN_PAR_DEFAUT[1]));
         $manager->persist($administrateur);

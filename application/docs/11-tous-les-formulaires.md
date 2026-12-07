@@ -13,8 +13,8 @@ Ce document rassemble **le code complet de chaque formulaire** de l'application 
 | 5 | Ma signature (3 essais) | `/ma-signature` | Toute personne connectée, obligatoire à la première connexion |
 | 6 | Nouvelle demande (FED) et correction après rejet | `/demandes/nouvelle` et `/demandes/<n°>/corriger` | Toute personne dont le département a un N+1 |
 | 7 | Les formulaires de validation d'une demande | `/demandes/<n°>` | La personne attendue à l'étape en cours |
-| 8 | Administration : nouveau compte | `/utilisateurs/nouveau` | Super administrateur (tous les rôles), administrateur (sauf rôles d'administration) |
-| 9 | Administration : modifier un compte et réinitialiser le mot de passe | `/utilisateurs/<n°>` | Selon `peutGerer()` |
+| 8 | Administration : nouveau compte | `/utilisateurs/nouveau` | Administrateurs |
+| 9 | Administration : modifier un compte et réinitialiser le mot de passe | `/utilisateurs/<n°>` | Administrateurs |
 | 10 | Administration : liste des utilisateurs, liens d'inscription, demandes en attente | `/utilisateurs` | Administrateurs |
 | 11 | Administration : départements | `/departements` | Administrateurs |
 | 12 | Notifications : « Tout marquer comme lu » | `/notifications` | Toute personne connectée |
@@ -540,7 +540,7 @@ Fichier : `templates/inscription/responsables.html.twig`
     <p class="muted">Les champs marqués * sont obligatoires.</p>
 
     {% if aucunAdministrateur %}
-        <div class="alert alert-warning"><b>Aucun super administrateur n'existe encore.</b><p>Le compte créé maintenant deviendra le super administrateur de Fin'Elle et sera actif immédiatement.</p></div>
+        <div class="alert alert-warning"><b>Aucun administrateur n'existe encore.</b><p>Le compte créé maintenant deviendra le premier administrateur de Fin'Elle et sera actif immédiatement.</p></div>
     {% else %}
         <p class="muted">Votre compte sera actif après validation par l'administrateur.</p>
     {% endif %}
@@ -579,16 +579,12 @@ Fichier : `templates/inscription/responsables.html.twig`
             </div>
             <div class="champ">
                 <label for="role">Rôle *</label>
-                {% if aucunAdministrateur %}
-                    <b>Super administrateur</b>
-                    <input type="hidden" name="role" value="ROLE_SUPER_ADMIN">
-                {% else %}
-                    <select class="input" id="role" name="role">
-                        {% for code, libelle in roles %}
-                            <option value="{{ code }}" {{ (saisie.role ?? 'ROLE_MANAGER') == code ? 'selected' }}>{{ libelle }}</option>
-                        {% endfor %}
-                    </select>
-                {% endif %}
+                <select class="input" id="role" name="role" {{ aucunAdministrateur ? 'disabled' }}>
+                    {% for code, libelle in roles %}
+                        <option value="{{ code }}" {{ (saisie.role ?? (aucunAdministrateur ? 'ROLE_ADMIN' : 'ROLE_MANAGER')) == code ? 'selected' }}>{{ libelle }}</option>
+                    {% endfor %}
+                </select>
+                {% if aucunAdministrateur %}<input type="hidden" name="role" value="ROLE_ADMIN">{% endif %}
                 {{ f.erreur(erreurs, 'role') }}
             </div>
             <div class="champ">
@@ -682,7 +678,7 @@ class InscriptionResponsableController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $roles = array_diff_key(Utilisateur::ROLES, ['ROLE_DEMANDEUR' => true, 'ROLE_SUPER_ADMIN' => true]);
+        $roles = array_diff_key(Utilisateur::ROLES, ['ROLE_DEMANDEUR' => true]);
         $saisie = $request->request->all();
         $erreurs = [];
 
@@ -718,14 +714,14 @@ class InscriptionResponsableController extends AbstractController
             }
 
             if (!$erreurs) {
-                $premierAdministrateur = $utilisateurs->count(['role' => 'ROLE_SUPER_ADMIN', 'actif' => true]) === 0;
+                $premierAdministrateur = $utilisateurs->count(['role' => 'ROLE_ADMIN', 'actif' => true]) === 0;
                 $utilisateur = (new Utilisateur())
                     ->setNom($champ('nom'))
                     ->setPrenom($champ('prenom'))
                     ->setTelephone($champ('telephone') ?: null)
                     ->setEmail($email)
                     ->setFonction($champ('fonction'))
-                    ->setRole($premierAdministrateur ? 'ROLE_SUPER_ADMIN' : $champ('role'))
+                    ->setRole($premierAdministrateur ? 'ROLE_ADMIN' : $champ('role'))
                     ->setDepartement($departement)
                     ->setChefDemande(isset($saisie['chef']))
                     ->setN1DuResponsable(isset($saisie['chef']) ? $n1 : null)
@@ -742,8 +738,8 @@ class InscriptionResponsableController extends AbstractController
                         $em->flush();
                     }
                     $security->login($utilisateur, 'form_login', 'main');
-                    $journal->noter('Création du super administrateur par le lien responsables', $email);
-                    $this->addFlash('success', 'Vous êtes le super administrateur de Fin\'Elle. Enregistrez maintenant votre signature.');
+                    $journal->noter('Création du premier administrateur par le lien responsables', $email);
+                    $this->addFlash('success', 'Vous êtes le premier administrateur de Fin\'Elle. Enregistrez maintenant votre signature.');
 
                     return $this->redirectToRoute('signature');
                 }
@@ -763,7 +759,7 @@ class InscriptionResponsableController extends AbstractController
             'saisie' => $saisie,
             'erreurs' => $erreurs,
             'domaine' => $domaine,
-            'aucunAdministrateur' => $utilisateurs->count(['role' => 'ROLE_SUPER_ADMIN', 'actif' => true]) === 0,
+            'aucunAdministrateur' => $utilisateurs->count(['role' => 'ROLE_ADMIN', 'actif' => true]) === 0,
         ]);
     }
 }
@@ -2248,7 +2244,9 @@ document.addEventListener('DOMContentLoaded', () => {
 ## 8. Administration : nouveau compte
 
 - **Adresse** : `/utilisateurs/nouveau`
-- **Pour qui** : Super administrateur (tous les rôles), administrateur (sauf rôles d'administration)
+- **Pour qui** : Administrateurs
+
+Le champ « Mot de passe provisoire » est prérempli avec une proposition (méthode `motDePasseProvisoire()`) ; l'administrateur peut la garder ou la remplacer. Le serveur vérifie la règle 8 caractères / 1 chiffre.
 
 Fichier : `templates/utilisateur/nouveau.html.twig`
 
@@ -2261,7 +2259,7 @@ Fichier : `templates/utilisateur/nouveau.html.twig`
     <div class="page-head">
         <div>
             <h1>Nouveau compte</h1>
-            <p class="muted">Collaborateurs, chefs de département, validateurs{{ app.user.estSuperAdmin ? ' et administrateurs' }}. La personne se connecte avec le mot de passe par défaut, puis doit choisir le sien.</p>
+            <p class="muted">Pour les chefs de département, validateurs (RAL/HF, CFO, DG, Comptabilité) et administrateurs. La personne se connecte avec le mot de passe provisoire, puis doit choisir le sien.</p>
         </div>
         <a href="{{ path('utilisateurs') }}" class="btn btn-ghost">Retour à la liste</a>
     </div>
@@ -2305,7 +2303,7 @@ Fichier : `templates/utilisateur/nouveau.html.twig`
                 <label for="role">Rôle *</label>
                 <select class="input" id="role" name="role">
                     {% for code, libelle in roles %}
-                        <option value="{{ code }}" {{ (saisie.role ?? 'ROLE_DEMANDEUR') == code ? 'selected' }}>{{ libelle }}</option>
+                        <option value="{{ code }}" {{ (saisie.role ?? 'ROLE_MANAGER') == code ? 'selected' }}>{{ libelle }}</option>
                     {% endfor %}
                 </select>
                 {% if erreurs.role is defined %}<span class="erreur">{{ erreurs.role }}</span>{% endif %}
@@ -2332,11 +2330,11 @@ Fichier : `templates/utilisateur/nouveau.html.twig`
             </div>
         </div>
 
-        <div class="partie">Mot de passe par défaut</div>
+        <div class="partie">Mot de passe provisoire</div>
         <div class="champ" style="max-width: 360px">
-            <label for="motDePasse">Mot de passe par défaut *</label>
+            <label for="motDePasse">Mot de passe provisoire *</label>
             <input class="input" id="motDePasse" name="motDePasse" value="{{ motDePasseSuggere }}" autocomplete="off">
-            <span class="aide">Proposé automatiquement, modifiable (8 caractères dont 1 chiffre). À usage unique : l'utilisateur devra le remplacer à sa première connexion.</span>
+            <span class="aide">Une proposition est déjà écrite : gardez-la ou remplacez-la (8 caractères dont 1 chiffre). L'utilisateur devra la changer à sa première connexion.</span>
             {% if erreurs.motDePasse is defined %}<span class="erreur">{{ erreurs.motDePasse }}</span>{% endif %}
         </div>
 
@@ -2390,7 +2388,7 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
             } elseif ($utilisateurs->findOneBy(['email' => $email])) {
                 $erreurs['email'] = 'Un compte existe déjà avec cette adresse.';
             }
-            if (!isset($this->moi()->rolesAttribuables()[$champ('role')])) {
+            if (!isset(Utilisateur::ROLES[$champ('role')])) {
                 $erreurs['role'] = 'Choisissez un rôle.';
             }
             if ($departement === null) {
@@ -2424,7 +2422,7 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
                     $utilisateur->setN1DuResponsable($n1);
                     $em->flush();
                 }
-                $journal->noter(sprintf('Création d\'un compte %s', $utilisateur->getRoleLibelle()), $email);
+                $journal->noter('Création d\'un compte par l\'administrateur', $email);
 
                 return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => true]);
             }
@@ -2433,7 +2431,7 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
         return $this->render('utilisateur/nouveau.html.twig', [
             'saisie' => $saisie,
             'erreurs' => $erreurs,
-            'roles' => $this->moi()->rolesAttribuables(),
+            'roles' => Utilisateur::ROLES,
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
             'responsables' => $utilisateurs->findResponsables(),
             'domaine' => $domaine,
@@ -2491,7 +2489,7 @@ Fichier : `templates/utilisateur/identifiants.html.twig`
 ## 9. Administration : modifier un compte et réinitialiser le mot de passe
 
 - **Adresse** : `/utilisateurs/<n°>`
-- **Pour qui** : Selon `peutGerer()`
+- **Pour qui** : Administrateurs
 
 Fichier : `templates/utilisateur/modifier.html.twig`
 
@@ -2574,9 +2572,9 @@ Fichier : `templates/utilisateur/modifier.html.twig`
     <form method="post" action="{{ path('utilisateur_reinitialiser', {id: u.id}) }}" class="card sans-survol formulaire" style="max-width: 760px">
         <input type="hidden" name="_token" value="{{ csrf_token('reinitialiser' ~ u.id) }}">
         <div class="partie">Mot de passe oublié</div>
-        <p class="aide">Attribuez un nouveau mot de passe par défaut : {{ u.prenom }} devra le remplacer par le sien à sa prochaine connexion.</p>
+        <p class="aide">Attribuez un nouveau mot de passe provisoire (gardez la proposition ou écrivez le vôtre) : {{ u.prenom }} devra le remplacer à sa prochaine connexion.</p>
         <div class="groupe-boutons">
-            <input class="input" name="motDePasse" value="{{ motDePasseSuggere }}" autocomplete="off" style="max-width: 260px" aria-label="Nouveau mot de passe par défaut">
+            <input class="input" name="motDePasse" value="{{ motDePasseSuggere }}" autocomplete="off" style="max-width: 260px" aria-label="Nouveau mot de passe provisoire">
             <button class="btn btn-ghost" onclick="return confirm('Remplacer le mot de passe de {{ u.nomComplet|e('js') }} ?')">Réinitialiser le mot de passe</button>
         </div>
     </form>
@@ -2596,7 +2594,6 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
         Journal $journal,
         Circuit $circuit,
     ): Response {
-        $this->verifierDroits($utilisateur);
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
@@ -2611,7 +2608,7 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
             if ($champ('fonction') === '') {
                 $erreurs['fonction'] = 'Saisissez la fonction.';
             }
-            if (!isset($this->moi()->rolesAttribuables()[$champ('role')])) {
+            if (!isset(Utilisateur::ROLES[$champ('role')])) {
                 $erreurs['role'] = 'Choisissez un rôle.';
             } elseif ($resteResponsable && $champ('role') === 'ROLE_DEMANDEUR') {
                 $erreurs['role'] = 'Cette personne est responsable de son département : désignez d\'abord un autre responsable.';
@@ -2622,8 +2619,8 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
             if ($resteResponsable && $n1 === $utilisateur) {
                 $erreurs['n1'] = 'Un responsable ne peut pas être son propre N+1.';
             }
-            if ($utilisateur === $this->getUser() && ($champ('role') !== $utilisateur->getRole() || !$request->request->has('actif'))) {
-                $erreurs['role'] = 'Vous ne pouvez pas changer votre propre rôle ni désactiver votre propre compte.';
+            if ($utilisateur === $this->getUser() && ($champ('role') !== 'ROLE_ADMIN' || !$request->request->has('actif'))) {
+                $erreurs['role'] = 'Vous ne pouvez pas retirer vos propres droits d\'administrateur ni désactiver votre compte.';
             }
 
             if (!$erreurs) {
@@ -2656,16 +2653,15 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
             'u' => $utilisateur,
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
             'responsables' => $utilisateurs->findResponsables(),
-            'roles' => $this->moi()->rolesAttribuables(),
-            'motDePasseSuggere' => $this->motDePasseProvisoire(),
+            'roles' => Utilisateur::ROLES,
             'erreurs' => $erreurs,
+            'motDePasseSuggere' => $this->motDePasseProvisoire(),
         ]);
     }
 
     #[Route('/utilisateurs/{id}/reinitialiser', name: 'utilisateur_reinitialiser', methods: ['POST'])]
     public function reinitialiser(Request $request, Utilisateur $utilisateur, UserPasswordHasherInterface $hasher, EntityManagerInterface $em, Journal $journal): Response
     {
-        $this->verifierDroits($utilisateur);
         $motDePasse = trim((string) $request->request->get('motDePasse'));
         if (!$this->isCsrfTokenValid('reinitialiser'.$utilisateur->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
@@ -2673,7 +2669,7 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
             return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
         }
         if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse)) {
-            $this->addFlash('error', 'Le mot de passe par défaut doit faire 8 caractères minimum, dont au moins 1 chiffre.');
+            $this->addFlash('error', 'Le mot de passe provisoire doit faire 8 caractères minimum, dont au moins 1 chiffre.');
 
             return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
         }
@@ -2683,13 +2679,6 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
         $journal->noter('Réinitialisation du mot de passe', $utilisateur->getEmail());
 
         return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => false]);
-    }
-
-    private function verifierDroits(Utilisateur $cible): void
-    {
-        if (!$this->moi()->peutGerer($cible)) {
-            throw $this->createAccessDeniedException('Seul le super administrateur peut gérer les comptes administrateurs.');
-        }
     }
 ```
 
@@ -2751,9 +2740,6 @@ Fichier : `templates/utilisateur/index.html.twig`
                             <td>{{ u.departement }}</td>
                             <td>{{ u.creeLe|date('d/m/Y H:i') }}</td>
                             <td>
-                                {% if not app.user.peutGerer(u) %}
-                                    <span class="muted petit">À valider par le super administrateur</span>
-                                {% else %}
                                 <div class="groupe-boutons">
                                     <form method="post" action="{{ path('utilisateur_valider', {id: u.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('demande' ~ u.id) }}">
@@ -2764,7 +2750,6 @@ Fichier : `templates/utilisateur/index.html.twig`
                                         <button class="btn btn-ghost btn-petit">Refuser</button>
                                     </form>
                                 </div>
-                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}
@@ -2799,7 +2784,7 @@ Fichier : `templates/utilisateur/index.html.twig`
                     </td>
                     <td>{{ u.fonction }}</td>
                     <td>{{ u.departement }}</td>
-                    <td>{% if u.estSuperAdmin %}<span class="badge b-danger">{{ u.roleLibelle }}</span>{% else %}{{ u.roleLibelle }}{% endif %}{% if u.estResponsable %} <span class="badge b-info">Responsable</span>{% endif %}</td>
+                    <td>{{ u.roleLibelle }}{% if u.estResponsable %} <span class="badge b-info">Responsable</span>{% endif %}</td>
                     <td>
                         {% if u.n1 %}
                             {{ u.n1.nomComplet }}
@@ -2813,7 +2798,7 @@ Fichier : `templates/utilisateur/index.html.twig`
                         {% if u.facilities %}<span class="badge b-info">Facilities</span>{% endif %}
                         {% if u.motDePasseProvisoire %}<span class="badge b-warning">Mot de passe provisoire</span>{% endif %}
                     </td>
-                    <td>{% if app.user.peutGerer(u) %}<a href="{{ path('utilisateur_modifier', {id: u.id}) }}" class="btn btn-ghost btn-petit">Modifier</a>{% endif %}</td>
+                    <td><a href="{{ path('utilisateur_modifier', {id: u.id}) }}" class="btn btn-ghost btn-petit">Modifier</a></td>
                 </tr>
             {% endfor %}
             </tbody>
@@ -2840,7 +2825,6 @@ class UtilisateurController extends AbstractController
     #[Route('/utilisateurs/{id}/valider', name: 'utilisateur_valider', methods: ['POST'])]
     public function valider(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Responsables $responsables, Journal $journal): Response
     {
-        $this->verifierDroits($utilisateur);
         if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
             $utilisateur->setEnAttenteValidation(false)->setActif(true);
             $em->flush();
@@ -2861,7 +2845,6 @@ class UtilisateurController extends AbstractController
     #[Route('/utilisateurs/{id}/refuser', name: 'utilisateur_refuser', methods: ['POST'])]
     public function refuser(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Journal $journal): Response
     {
-        $this->verifierDroits($utilisateur);
         if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
             $email = $utilisateur->getEmail();
             $em->remove($utilisateur);

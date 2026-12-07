@@ -31,7 +31,6 @@ class UtilisateurController extends AbstractController
     #[Route('/utilisateurs/{id}/valider', name: 'utilisateur_valider', methods: ['POST'])]
     public function valider(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Responsables $responsables, Journal $journal): Response
     {
-        $this->verifierDroits($utilisateur);
         if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
             $utilisateur->setEnAttenteValidation(false)->setActif(true);
             $em->flush();
@@ -52,7 +51,6 @@ class UtilisateurController extends AbstractController
     #[Route('/utilisateurs/{id}/refuser', name: 'utilisateur_refuser', methods: ['POST'])]
     public function refuser(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Journal $journal): Response
     {
-        $this->verifierDroits($utilisateur);
         if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
             $email = $utilisateur->getEmail();
             $em->remove($utilisateur);
@@ -98,7 +96,7 @@ class UtilisateurController extends AbstractController
             } elseif ($utilisateurs->findOneBy(['email' => $email])) {
                 $erreurs['email'] = 'Un compte existe déjà avec cette adresse.';
             }
-            if (!isset($this->moi()->rolesAttribuables()[$champ('role')])) {
+            if (!isset(Utilisateur::ROLES[$champ('role')])) {
                 $erreurs['role'] = 'Choisissez un rôle.';
             }
             if ($departement === null) {
@@ -132,7 +130,7 @@ class UtilisateurController extends AbstractController
                     $utilisateur->setN1DuResponsable($n1);
                     $em->flush();
                 }
-                $journal->noter(sprintf('Création d\'un compte %s', $utilisateur->getRoleLibelle()), $email);
+                $journal->noter('Création d\'un compte par l\'administrateur', $email);
 
                 return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => true]);
             }
@@ -141,7 +139,7 @@ class UtilisateurController extends AbstractController
         return $this->render('utilisateur/nouveau.html.twig', [
             'saisie' => $saisie,
             'erreurs' => $erreurs,
-            'roles' => $this->moi()->rolesAttribuables(),
+            'roles' => Utilisateur::ROLES,
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
             'responsables' => $utilisateurs->findResponsables(),
             'domaine' => $domaine,
@@ -152,7 +150,6 @@ class UtilisateurController extends AbstractController
     #[Route('/utilisateurs/{id}/reinitialiser', name: 'utilisateur_reinitialiser', methods: ['POST'])]
     public function reinitialiser(Request $request, Utilisateur $utilisateur, UserPasswordHasherInterface $hasher, EntityManagerInterface $em, Journal $journal): Response
     {
-        $this->verifierDroits($utilisateur);
         $motDePasse = trim((string) $request->request->get('motDePasse'));
         if (!$this->isCsrfTokenValid('reinitialiser'.$utilisateur->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
@@ -160,7 +157,7 @@ class UtilisateurController extends AbstractController
             return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
         }
         if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse)) {
-            $this->addFlash('error', 'Le mot de passe par défaut doit faire 8 caractères minimum, dont au moins 1 chiffre.');
+            $this->addFlash('error', 'Le mot de passe provisoire doit faire 8 caractères minimum, dont au moins 1 chiffre.');
 
             return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
         }
@@ -182,7 +179,6 @@ class UtilisateurController extends AbstractController
         Journal $journal,
         Circuit $circuit,
     ): Response {
-        $this->verifierDroits($utilisateur);
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
@@ -197,7 +193,7 @@ class UtilisateurController extends AbstractController
             if ($champ('fonction') === '') {
                 $erreurs['fonction'] = 'Saisissez la fonction.';
             }
-            if (!isset($this->moi()->rolesAttribuables()[$champ('role')])) {
+            if (!isset(Utilisateur::ROLES[$champ('role')])) {
                 $erreurs['role'] = 'Choisissez un rôle.';
             } elseif ($resteResponsable && $champ('role') === 'ROLE_DEMANDEUR') {
                 $erreurs['role'] = 'Cette personne est responsable de son département : désignez d\'abord un autre responsable.';
@@ -208,8 +204,8 @@ class UtilisateurController extends AbstractController
             if ($resteResponsable && $n1 === $utilisateur) {
                 $erreurs['n1'] = 'Un responsable ne peut pas être son propre N+1.';
             }
-            if ($utilisateur === $this->getUser() && ($champ('role') !== $utilisateur->getRole() || !$request->request->has('actif'))) {
-                $erreurs['role'] = 'Vous ne pouvez pas changer votre propre rôle ni désactiver votre propre compte.';
+            if ($utilisateur === $this->getUser() && ($champ('role') !== 'ROLE_ADMIN' || !$request->request->has('actif'))) {
+                $erreurs['role'] = 'Vous ne pouvez pas retirer vos propres droits d\'administrateur ni désactiver votre compte.';
             }
 
             if (!$erreurs) {
@@ -242,27 +238,10 @@ class UtilisateurController extends AbstractController
             'u' => $utilisateur,
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
             'responsables' => $utilisateurs->findResponsables(),
-            'roles' => $this->moi()->rolesAttribuables(),
-            'motDePasseSuggere' => $this->motDePasseProvisoire(),
+            'roles' => Utilisateur::ROLES,
             'erreurs' => $erreurs,
+            'motDePasseSuggere' => $this->motDePasseProvisoire(),
         ]);
-    }
-
-    private function moi(): Utilisateur
-    {
-        $moi = $this->getUser();
-        if (!$moi instanceof Utilisateur) {
-            throw $this->createAccessDeniedException();
-        }
-
-        return $moi;
-    }
-
-    private function verifierDroits(Utilisateur $cible): void
-    {
-        if (!$this->moi()->peutGerer($cible)) {
-            throw $this->createAccessDeniedException('Seul le super administrateur peut gérer les comptes administrateurs.');
-        }
     }
 
     private function motDePasseProvisoire(): string

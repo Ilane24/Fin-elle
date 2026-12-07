@@ -13,7 +13,7 @@
     <p class="muted">Les champs marqués * sont obligatoires.</p>
 
     {% if aucunAdministrateur %}
-        <div class="alert alert-warning"><b>Aucun super administrateur n'existe encore.</b><p>Le compte créé maintenant deviendra le super administrateur de Fin'Elle et sera actif immédiatement.</p></div>
+        <div class="alert alert-warning"><b>Aucun administrateur n'existe encore.</b><p>Le compte créé maintenant deviendra le premier administrateur de Fin'Elle et sera actif immédiatement.</p></div>
     {% else %}
         <p class="muted">Votre compte sera actif après validation par l'administrateur.</p>
     {% endif %}
@@ -52,16 +52,12 @@
             </div>
             <div class="champ">
                 <label for="role">Rôle *</label>
-                {% if aucunAdministrateur %}
-                    <b>Super administrateur</b>
-                    <input type="hidden" name="role" value="ROLE_SUPER_ADMIN">
-                {% else %}
-                    <select class="input" id="role" name="role">
-                        {% for code, libelle in roles %}
-                            <option value="{{ code }}" {{ (saisie.role ?? 'ROLE_MANAGER') == code ? 'selected' }}>{{ libelle }}</option>
-                        {% endfor %}
-                    </select>
-                {% endif %}
+                <select class="input" id="role" name="role" {{ aucunAdministrateur ? 'disabled' }}>
+                    {% for code, libelle in roles %}
+                        <option value="{{ code }}" {{ (saisie.role ?? (aucunAdministrateur ? 'ROLE_ADMIN' : 'ROLE_MANAGER')) == code ? 'selected' }}>{{ libelle }}</option>
+                    {% endfor %}
+                </select>
+                {% if aucunAdministrateur %}<input type="hidden" name="role" value="ROLE_ADMIN">{% endif %}
                 {{ f.erreur(erreurs, 'role') }}
             </div>
             <div class="champ">

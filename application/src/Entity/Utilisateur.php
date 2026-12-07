@@ -19,10 +19,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         'ROLE_DG' => 'Direction Générale',
         'ROLE_COMPTA' => 'Comptabilité',
         'ROLE_ADMIN' => 'Administrateur',
-        'ROLE_SUPER_ADMIN' => 'Super administrateur',
     ];
-
-    public const ROLES_ADMINISTRATION = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -329,30 +326,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $this->chefDemande = $chefDemande;
 
         return $this;
-    }
-
-    public function estSuperAdmin(): bool
-    {
-        return $this->role === 'ROLE_SUPER_ADMIN';
-    }
-
-    public function estAdministrateur(): bool
-    {
-        return in_array($this->role, self::ROLES_ADMINISTRATION, true);
-    }
-
-    public function rolesAttribuables(): array
-    {
-        if ($this->estSuperAdmin()) {
-            return self::ROLES;
-        }
-
-        return array_diff_key(self::ROLES, array_flip(self::ROLES_ADMINISTRATION));
-    }
-
-    public function peutGerer(Utilisateur $cible): bool
-    {
-        return $this->estSuperAdmin() || $cible === $this || ($this->estAdministrateur() && !$cible->estAdministrateur());
     }
 
     public function estResponsableOuAdministration(): bool

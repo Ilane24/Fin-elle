@@ -17,7 +17,7 @@
 | Adresse | `/connexion` | `/espace-responsables` |
 | Qui peut s'y connecter | Tout le monde | Tous les comptes **sauf** « Demandeur » |
 | Création de compte | « Créer un compte » : libre, le compte est toujours **Demandeur** | **Pas de page publique** : l'administrateur crée le compte (Administration › Utilisateurs › **Nouveau compte**) |
-| Mot de passe de départ | Choisi par la personne | **Provisoire**, généré par l'application, à changer à la 1re connexion |
+| Mot de passe de départ | Choisi par la personne | **Provisoire** : proposé par l'application, modifiable par l'administrateur, à changer à la 1re connexion |
 | Page d'arrivée | Tableau de bord | « À traiter » |
 
 **L'adresse `/espace-responsables` n'est affichée nulle part** : ni sur la page de connexion des collaborateurs, ni ailleurs dans les pages publiques. Les responsables la reçoivent de l'administrateur (elle figure sur la page des identifiants). Et même si quelqu'un la devine, un compte « Demandeur » y est refusé (« Accès refusé : cet espace est réservé aux responsables. »). La page de connexion des responsables est volontairement réduite au strict minimum : titre, e-mail, mot de passe, bouton.
@@ -128,30 +128,6 @@ Une seule colonne : `mot_de_passe_provisoire` (0 ou 1), à 0 par défaut pour le
         $this->chefDemande = $chefDemande;
 
         return $this;
-    }
-
-    public function estSuperAdmin(): bool
-    {
-        return $this->role === 'ROLE_SUPER_ADMIN';
-    }
-
-    public function estAdministrateur(): bool
-    {
-        return in_array($this->role, self::ROLES_ADMINISTRATION, true);
-    }
-
-    public function rolesAttribuables(): array
-    {
-        if ($this->estSuperAdmin()) {
-            return self::ROLES;
-        }
-
-        return array_diff_key(self::ROLES, array_flip(self::ROLES_ADMINISTRATION));
-    }
-
-    public function peutGerer(Utilisateur $cible): bool
-    {
-        return $this->estSuperAdmin() || $cible === $this || ($this->estAdministrateur() && !$cible->estAdministrateur());
     }
 
     public function estResponsableOuAdministration(): bool
@@ -562,7 +538,7 @@ class MotDePasseController extends AbstractController
             } elseif ($utilisateurs->findOneBy(['email' => $email])) {
                 $erreurs['email'] = 'Un compte existe déjà avec cette adresse.';
             }
-            if (!isset($this->moi()->rolesAttribuables()[$champ('role')])) {
+            if (!isset(Utilisateur::ROLES[$champ('role')])) {
                 $erreurs['role'] = 'Choisissez un rôle.';
             }
             if ($departement === null) {
@@ -596,7 +572,7 @@ class MotDePasseController extends AbstractController
                     $utilisateur->setN1DuResponsable($n1);
                     $em->flush();
                 }
-                $journal->noter(sprintf('Création d\'un compte %s', $utilisateur->getRoleLibelle()), $email);
+                $journal->noter('Création d\'un compte par l\'administrateur', $email);
 
                 return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => true]);
             }
@@ -605,7 +581,7 @@ class MotDePasseController extends AbstractController
         return $this->render('utilisateur/nouveau.html.twig', [
             'saisie' => $saisie,
             'erreurs' => $erreurs,
-            'roles' => $this->moi()->rolesAttribuables(),
+            'roles' => Utilisateur::ROLES,
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
             'responsables' => $utilisateurs->findResponsables(),
             'domaine' => $domaine,
@@ -616,7 +592,6 @@ class MotDePasseController extends AbstractController
     #[Route('/utilisateurs/{id}/reinitialiser', name: 'utilisateur_reinitialiser', methods: ['POST'])]
     public function reinitialiser(Request $request, Utilisateur $utilisateur, UserPasswordHasherInterface $hasher, EntityManagerInterface $em, Journal $journal): Response
     {
-        $this->verifierDroits($utilisateur);
         $motDePasse = trim((string) $request->request->get('motDePasse'));
         if (!$this->isCsrfTokenValid('reinitialiser'.$utilisateur->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
@@ -624,7 +599,7 @@ class MotDePasseController extends AbstractController
             return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
         }
         if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse)) {
-            $this->addFlash('error', 'Le mot de passe par défaut doit faire 8 caractères minimum, dont au moins 1 chiffre.');
+            $this->addFlash('error', 'Le mot de passe provisoire doit faire 8 caractères minimum, dont au moins 1 chiffre.');
 
             return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
         }
@@ -659,10 +634,10 @@ class MotDePasseController extends AbstractController
 - Mêmes contrôles qu'à l'inscription (champs obligatoires, adresse du domaine de l'entreprise, adresse pas déjà utilisée).
 - Le rôle est **choisi par l'administrateur** (Manager, RAL/HF, CFO, DG, Comptabilité, Administrateur… ou Demandeur).
 - Case **« Chef de département »** : la personne devient le responsable, donc le N+1, du département choisi, via le service `Responsables` (voir plus bas). Le champ « N+1 du chef de département » indique qui signe **ses** FED.
-- Le mot de passe est **généré** par `motDePasseProvisoire()` : `Fin-` + 6 lettres tirées au hasard + 2 chiffres, par exemple `Fin-mwQxrg64`. `random_int()` est le tirage au sort sûr de PHP ; les lettres ambiguës (`i`, `l`, `o`, `I`, `O`) sont exclues pour éviter les erreurs de recopie.
+- **Le mot de passe provisoire est modifiable** : le champ « Mot de passe provisoire » est prérempli par `motDePasseProvisoire()`, et l'administrateur peut garder cette proposition ou écrire le mot de passe de son choix (vérifié : 8 caractères, 1 chiffre). La proposition est : `Fin-` + 6 lettres tirées au hasard + 2 chiffres, par exemple `Fin-mwQxrg64`. `random_int()` est le tirage au sort sûr de PHP ; les lettres ambiguës (`i`, `l`, `o`, `I`, `O`) sont exclues pour éviter les erreurs de recopie.
 - Le mot de passe est affiché **une seule fois**, sur la page suivante. Il n'est stocké que chiffré : personne ne peut le relire ensuite, même l'administrateur.
 
-**`reinitialiser()`** : bouton « Réinitialiser le mot de passe » dans la fiche d'un utilisateur, pour un mot de passe oublié. Même principe : nouveau mot de passe provisoire affiché une fois, à changer à la connexion suivante.
+**`reinitialiser()`** : cadre « Mot de passe oublié » dans la fiche d'un utilisateur. Même principe : un champ prérempli avec une proposition, modifiable par l'administrateur, puis le bouton « Réinitialiser le mot de passe ». Le nouveau mot de passe provisoire est à changer à la connexion suivante.
 
 ### Le formulaire
 
@@ -675,7 +650,7 @@ class MotDePasseController extends AbstractController
     <div class="page-head">
         <div>
             <h1>Nouveau compte</h1>
-            <p class="muted">Collaborateurs, chefs de département, validateurs{{ app.user.estSuperAdmin ? ' et administrateurs' }}. La personne se connecte avec le mot de passe par défaut, puis doit choisir le sien.</p>
+            <p class="muted">Pour les chefs de département, validateurs (RAL/HF, CFO, DG, Comptabilité) et administrateurs. La personne se connecte avec le mot de passe provisoire, puis doit choisir le sien.</p>
         </div>
         <a href="{{ path('utilisateurs') }}" class="btn btn-ghost">Retour à la liste</a>
     </div>
@@ -719,7 +694,7 @@ class MotDePasseController extends AbstractController
                 <label for="role">Rôle *</label>
                 <select class="input" id="role" name="role">
                     {% for code, libelle in roles %}
-                        <option value="{{ code }}" {{ (saisie.role ?? 'ROLE_DEMANDEUR') == code ? 'selected' }}>{{ libelle }}</option>
+                        <option value="{{ code }}" {{ (saisie.role ?? 'ROLE_MANAGER') == code ? 'selected' }}>{{ libelle }}</option>
                     {% endfor %}
                 </select>
                 {% if erreurs.role is defined %}<span class="erreur">{{ erreurs.role }}</span>{% endif %}
@@ -746,11 +721,11 @@ class MotDePasseController extends AbstractController
             </div>
         </div>
 
-        <div class="partie">Mot de passe par défaut</div>
+        <div class="partie">Mot de passe provisoire</div>
         <div class="champ" style="max-width: 360px">
-            <label for="motDePasse">Mot de passe par défaut *</label>
+            <label for="motDePasse">Mot de passe provisoire *</label>
             <input class="input" id="motDePasse" name="motDePasse" value="{{ motDePasseSuggere }}" autocomplete="off">
-            <span class="aide">Proposé automatiquement, modifiable (8 caractères dont 1 chiffre). À usage unique : l'utilisateur devra le remplacer à sa première connexion.</span>
+            <span class="aide">Une proposition est déjà écrite : gardez-la ou remplacez-la (8 caractères dont 1 chiffre). L'utilisateur devra la changer à sa première connexion.</span>
             {% if erreurs.motDePasse is defined %}<span class="erreur">{{ erreurs.motDePasse }}</span>{% endif %}
         </div>
 
@@ -870,10 +845,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-#[AsCommand(name: 'app:creer-admin', description: 'Crée le compte super administrateur (mise en production)')]
+#[AsCommand(name: 'app:creer-admin', description: 'Crée le premier compte administrateur (mise en production)')]
 class CreerAdminCommand extends Command
 {
-    public const MOT_DE_PASSE_PAR_DEFAUT = 'SuperAdmin2026';
+    public const MOT_DE_PASSE_PAR_DEFAUT = 'Admin2026';
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -887,22 +862,22 @@ class CreerAdminCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('par-defaut', null, InputOption::VALUE_NONE, 'Crée superadmin@<domaine> avec le mot de passe par défaut SuperAdmin2026, à changer à la première connexion');
+        $this->addOption('par-defaut', null, InputOption::VALUE_NONE, 'Crée admin@<domaine> avec le mot de passe provisoire Admin2026, à changer à la première connexion');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $io->title("Création du compte super administrateur");
+        $io->title("Création d'un compte administrateur");
         $parDefaut = (bool) $input->getOption('par-defaut');
 
         if ($parDefaut) {
-            [$email, $prenom, $nom, $fonction, $nomDepartement, $motDePasse] = ['superadmin@'.$this->domaine, 'Super', 'Administrateur', "Super administrateur de l'application", 'IT (Informatique Technology)', self::MOT_DE_PASSE_PAR_DEFAUT];
+            [$email, $prenom, $nom, $fonction, $nomDepartement, $motDePasse] = ['admin@'.$this->domaine, 'Administrateur', "Fin'Elle", "Administrateur de l'application", 'IT (Informatique Technology)', self::MOT_DE_PASSE_PAR_DEFAUT];
         } else {
             $email = mb_strtolower(trim((string) $io->ask('Adresse e-mail professionnelle')));
             $prenom = trim((string) $io->ask('Prénom'));
             $nom = trim((string) $io->ask('Nom'));
-            $fonction = trim((string) $io->ask('Fonction', 'Super administrateur'));
+            $fonction = trim((string) $io->ask('Fonction', 'Administrateur'));
             $nomDepartement = trim((string) $io->ask('Département', 'IT (Informatique Technology)'));
             $motDePasse = (string) $io->askHidden('Mot de passe (8 caractères minimum, au moins un chiffre)');
         }
@@ -929,7 +904,7 @@ class CreerAdminCommand extends Command
             ->setPrenom($prenom)
             ->setEmail($email)
             ->setFonction($fonction)
-            ->setRole('ROLE_SUPER_ADMIN')
+            ->setRole('ROLE_ADMIN')
             ->setDepartement($departement)
             ->setMotDePasseProvisoire($parDefaut);
         $admin->setMotDePasse($this->hasher->hashPassword($admin, $motDePasse));
@@ -937,8 +912,8 @@ class CreerAdminCommand extends Command
         $this->em->flush();
 
         $io->success($parDefaut
-            ? sprintf('Super administrateur créé : %s / %s. Ce mot de passe par défaut devra être changé à la première connexion.', $email, $motDePasse)
-            : sprintf('Super administrateur %s créé. Connectez-vous avec %s : la signature sera demandée à la première connexion.', $admin->getNomComplet(), $email));
+            ? sprintf('Administrateur par défaut créé : %s / %s. Ce mot de passe provisoire devra être changé à la première connexion.', $email, $motDePasse)
+            : sprintf('Administrateur %s créé. Connectez-vous avec %s : la signature sera demandée à la première connexion.', $admin->getNomComplet(), $email));
 
         return Command::SUCCESS;
     }

@@ -44,9 +44,6 @@
                             <td>{{ u.departement }}</td>
                             <td>{{ u.creeLe|date('d/m/Y H:i') }}</td>
                             <td>
-                                {% if not app.user.peutGerer(u) %}
-                                    <span class="muted petit">À valider par le super administrateur</span>
-                                {% else %}
                                 <div class="groupe-boutons">
                                     <form method="post" action="{{ path('utilisateur_valider', {id: u.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('demande' ~ u.id) }}">
@@ -57,7 +54,6 @@
                                         <button class="btn btn-ghost btn-petit">Refuser</button>
                                     </form>
                                 </div>
-                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}
@@ -92,7 +88,7 @@
                     </td>
                     <td>{{ u.fonction }}</td>
                     <td>{{ u.departement }}</td>
-                    <td>{% if u.estSuperAdmin %}<span class="badge b-danger">{{ u.roleLibelle }}</span>{% else %}{{ u.roleLibelle }}{% endif %}{% if u.estResponsable %} <span class="badge b-info">Responsable</span>{% endif %}</td>
+                    <td>{{ u.roleLibelle }}{% if u.estResponsable %} <span class="badge b-info">Responsable</span>{% endif %}</td>
                     <td>
                         {% if u.n1 %}
                             {{ u.n1.nomComplet }}
@@ -106,7 +102,7 @@
                         {% if u.facilities %}<span class="badge b-info">Facilities</span>{% endif %}
                         {% if u.motDePasseProvisoire %}<span class="badge b-warning">Mot de passe provisoire</span>{% endif %}
                     </td>
-                    <td>{% if app.user.peutGerer(u) %}<a href="{{ path('utilisateur_modifier', {id: u.id}) }}" class="btn btn-ghost btn-petit">Modifier</a>{% endif %}</td>
+                    <td><a href="{{ path('utilisateur_modifier', {id: u.id}) }}" class="btn btn-ghost btn-petit">Modifier</a></td>
                 </tr>
             {% endfor %}
             </tbody>

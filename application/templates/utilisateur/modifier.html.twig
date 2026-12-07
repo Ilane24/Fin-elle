@@ -76,9 +76,9 @@
     <form method="post" action="{{ path('utilisateur_reinitialiser', {id: u.id}) }}" class="card sans-survol formulaire" style="max-width: 760px">
         <input type="hidden" name="_token" value="{{ csrf_token('reinitialiser' ~ u.id) }}">
         <div class="partie">Mot de passe oublié</div>
-        <p class="aide">Attribuez un nouveau mot de passe par défaut : {{ u.prenom }} devra le remplacer par le sien à sa prochaine connexion.</p>
+        <p class="aide">Attribuez un nouveau mot de passe provisoire (gardez la proposition ou écrivez le vôtre) : {{ u.prenom }} devra le remplacer à sa prochaine connexion.</p>
         <div class="groupe-boutons">
-            <input class="input" name="motDePasse" value="{{ motDePasseSuggere }}" autocomplete="off" style="max-width: 260px" aria-label="Nouveau mot de passe par défaut">
+            <input class="input" name="motDePasse" value="{{ motDePasseSuggere }}" autocomplete="off" style="max-width: 260px" aria-label="Nouveau mot de passe provisoire">
             <button class="btn btn-ghost" onclick="return confirm('Remplacer le mot de passe de {{ u.nomComplet|e('js') }} ?')">Réinitialiser le mot de passe</button>
         </div>
     </form>

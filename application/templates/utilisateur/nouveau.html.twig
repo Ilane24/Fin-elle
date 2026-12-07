@@ -6,7 +6,7 @@
     <div class="page-head">
         <div>
             <h1>Nouveau compte</h1>
-            <p class="muted">Collaborateurs, chefs de département, validateurs{{ app.user.estSuperAdmin ? ' et administrateurs' }}. La personne se connecte avec le mot de passe par défaut, puis doit choisir le sien.</p>
+            <p class="muted">Pour les chefs de département, validateurs (RAL/HF, CFO, DG, Comptabilité) et administrateurs. La personne se connecte avec le mot de passe provisoire, puis doit choisir le sien.</p>
         </div>
         <a href="{{ path('utilisateurs') }}" class="btn btn-ghost">Retour à la liste</a>
     </div>
@@ -50,7 +50,7 @@
                 <label for="role">Rôle *</label>
                 <select class="input" id="role" name="role">
                     {% for code, libelle in roles %}
-                        <option value="{{ code }}" {{ (saisie.role ?? 'ROLE_DEMANDEUR') == code ? 'selected' }}>{{ libelle }}</option>
+                        <option value="{{ code }}" {{ (saisie.role ?? 'ROLE_MANAGER') == code ? 'selected' }}>{{ libelle }}</option>
                     {% endfor %}
                 </select>
                 {% if erreurs.role is defined %}<span class="erreur">{{ erreurs.role }}</span>{% endif %}
@@ -77,11 +77,11 @@
             </div>
         </div>
 
-        <div class="partie">Mot de passe par défaut</div>
+        <div class="partie">Mot de passe provisoire</div>
         <div class="champ" style="max-width: 360px">
-            <label for="motDePasse">Mot de passe par défaut *</label>
+            <label for="motDePasse">Mot de passe provisoire *</label>
             <input class="input" id="motDePasse" name="motDePasse" value="{{ motDePasseSuggere }}" autocomplete="off">
-            <span class="aide">Proposé automatiquement, modifiable (8 caractères dont 1 chiffre). À usage unique : l'utilisateur devra le remplacer à sa première connexion.</span>
+            <span class="aide">Une proposition est déjà écrite : gardez-la ou remplacez-la (8 caractères dont 1 chiffre). L'utilisateur devra la changer à sa première connexion.</span>
             {% if erreurs.motDePasse is defined %}<span class="erreur">{{ erreurs.motDePasse }}</span>{% endif %}
         </div>
 

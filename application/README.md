@@ -16,7 +16,6 @@ La maquette d'origine se trouve dans le dossier `../maquette` et n'est pas modif
 | `docs/07-departements-et-n1-expliques.md` | Changement : liste des départements de Fin'Elle, le N+1 est le responsable du département |
 | `docs/08-comptes-responsables-et-connexion-expliques.md` | Changement : espace responsables, comptes créés par l'admin avec mot de passe provisoire, RAL/HF |
 | `docs/09-creation-de-compte-par-liens-expliquee.md` | Changement : un lien d'inscription collaborateurs, un lien secret responsables et administrateurs (validation par l'admin) |
-| `docs/10-super-administrateur-explique.md` | Changement : le super administrateur, mot de passe par défaut et réinitialisation |
 | `docs/11-tous-les-formulaires.md` | **Le code de tous les formulaires du site**, où ils sont et comment les modifier |
 | `docs/06-mise-en-production.md` | Installer l'application sur le serveur de l'entreprise (mode production, secrets, Apache, sauvegardes) |
 
@@ -38,7 +37,7 @@ Deux liens de création de compte (affichés dans Administration › Utilisateur
 - **Collaborateurs** : <http://localhost:8000/inscription> ;
 - **Responsables et administrateurs** : `http://localhost:8000/inscription-responsables/<APP_CLE_RESPONSABLES>` (clé dans `.env`). Le compte attend la validation d'un administrateur ; s'il n'existe encore aucun administrateur, le premier compte créé devient administrateur.
 
-**Compte super administrateur par défaut** : voir `COMPTE-ADMIN-PAR-DEFAUT.txt` (`superadmin@cofina-demo.com` / `SuperAdmin2026`, à changer à la première connexion). Le super administrateur crée tous les comptes, y compris les administrateurs, avec un mot de passe par défaut que l'utilisateur remplace à sa première connexion.
+**Compte administrateur par défaut** : voir `COMPTE-ADMIN-PAR-DEFAUT.txt` (`admin@cofina-demo.com` / `Admin2026`, à changer à la première connexion).
 
 Comptes de démonstration : `prenom.nom@cofina-demo.com`, mot de passe `demo2026` (par exemple `fatou.diallo@cofina-demo.com`). L'administratrice est `mireille.gbagbo@cofina-demo.com`. Les comptes de démonstration ont déjà une signature ; un compte créé avec « Créer un compte » enregistre la sienne à la première connexion.
 

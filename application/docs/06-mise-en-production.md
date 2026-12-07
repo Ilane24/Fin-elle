@@ -95,8 +95,8 @@ php bin/console cache:clear
 ```
 
 - La première commande crée toutes les tables (les migrations sont rejouées dans l'ordre).
-- Pour le super administrateur, trois possibilités : la commande ci-dessous, sa variante `--par-defaut`, ou **le lien des responsables** (`/inscription-responsables/<APP_CLE_RESPONSABLES>`) : tant qu'aucun super administrateur n'existe, le premier compte créé par ce lien devient super administrateur.
-- La deuxième pose quelques questions (e-mail, prénom, nom, fonction, département, mot de passe) et crée le compte **super administrateur** (tous les droits, seul à pouvoir créer des administrateurs). **Variante** : `php bin/console app:creer-admin --par-defaut` crée sans question le compte **super administrateur** `superadmin@<votre domaine>` avec le mot de passe par défaut `SuperAdmin2026`, qu'il faudra changer à la première connexion (voir le fichier `COMPTE-ADMIN-PAR-DEFAUT.txt`).
+- Pour le premier administrateur, trois possibilités : la commande ci-dessous, sa variante `--par-defaut`, ou **le lien des responsables** (`/inscription-responsables/<APP_CLE_RESPONSABLES>`) : tant qu'aucun administrateur n'existe, le premier compte créé par ce lien devient administrateur.
+- La deuxième pose quelques questions (e-mail, prénom, nom, fonction, département, mot de passe) et crée le compte administrateur. **Variante** : `php bin/console app:creer-admin --par-defaut` crée sans question le compte `admin@<votre domaine>` avec le mot de passe provisoire `Admin2026`, qu'il faudra changer à la première connexion (voir le fichier `COMPTE-ADMIN-PAR-DEFAUT.txt`).
 - La troisième prépare le cache de production.
 
 > Ne lancez **pas** `composer base` en production : cette commande charge les données de démonstration et **efface** la base.

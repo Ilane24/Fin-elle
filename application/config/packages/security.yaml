@@ -10,9 +10,6 @@ security:
                 class: App\Entity\Utilisateur
                 property: email
 
-    role_hierarchy:
-        ROLE_SUPER_ADMIN: ROLE_ADMIN
-
     firewalls:
         dev:
             # Ensure dev tools and static assets are always allowed
