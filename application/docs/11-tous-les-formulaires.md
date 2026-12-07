@@ -1268,9 +1268,14 @@ Fichier : `templates/demande/formulaire.html.twig`
                     <label for="validateur" class="petit muted">Validateur de la FED</label>
                     <select class="input" id="validateur" name="validateur">
                         <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
-                        <optgroup label="En cas d'absence de mon N+1 : remplaçant">
+                        <optgroup label="En cas d'absence de mon N+1 : remplaçants possibles">
                             {% for r in remplacants %}
                                 <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.estValideeParRemplacant and d.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
+                            {% endfor %}
+                        </optgroup>
+                        <optgroup label="Autres utilisateurs (sans droit de validation)">
+                            {% for a in autresUtilisateurs %}
+                                <option disabled>{{ a.nomComplet }} – {{ a.roleLibelle }} ({{ a.departement }}){{ a == moi ? ' (vous)' }}</option>
                             {% endfor %}
                         </optgroup>
                     </select>
@@ -1456,6 +1461,7 @@ Fichier : `src/Controller/DemandeController.php` (extrait)
             'raf' => $this->responsables()['raf'],
             'cfo' => $this->responsables()['cfo'],
             'remplacants' => $remplacants,
+            'autresUtilisateurs' => $this->utilisateurs->findSansDroitDeRemplacement($utilisateur),
         ]);
     }
 ```

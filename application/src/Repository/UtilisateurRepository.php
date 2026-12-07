@@ -53,4 +53,19 @@ class UtilisateurRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** @return Utilisateur[] */
+    public function findSansDroitDeRemplacement(Utilisateur $demandeur): array
+    {
+        $remplacants = array_map(fn (Utilisateur $u) => $u->getId(), $this->findRemplacantsPossibles($demandeur));
+        $exclus = array_filter(array_merge($remplacants, [$demandeur->getN1()?->getId()]));
+
+        return $this->createQueryBuilder('u')
+            ->where('u.actif = true')
+            ->andWhere('u.id NOT IN (:exclus)')
+            ->setParameter('exclus', $exclus ?: [0])
+            ->orderBy('u.nom', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

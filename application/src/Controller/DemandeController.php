@@ -282,6 +282,7 @@ class DemandeController extends AbstractController
             'raf' => $this->responsables()['raf'],
             'cfo' => $this->responsables()['cfo'],
             'remplacants' => $remplacants,
+            'autresUtilisateurs' => $this->utilisateurs->findSansDroitDeRemplacement($utilisateur),
         ]);
     }
 

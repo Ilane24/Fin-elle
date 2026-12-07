@@ -8,7 +8,8 @@
 
 1. Dans la FED, sous la case **« Signature Manager »**, une liste **« Validateur de la FED »** :
    - première ligne, choisie par défaut : **mon N+1** ;
-   - puis, sous « En cas d'absence de mon N+1 : remplaçant », les autres responsables.
+   - puis, sous « En cas d'absence de mon N+1 : remplaçants possibles », les comptes qui ont un rôle de validation : **sélectionnables** ;
+   - enfin, sous « Autres utilisateurs (sans droit de validation) », **tous les autres comptes actifs** (demandeurs, administrateurs, et soi-même marqué « (vous) ») : affichés en gris, **non sélectionnables**.
 2. Si le demandeur ne touche à rien, rien ne change : la FED part chez son N+1.
 3. S'il choisit un remplaçant :
    - la FED part chez le remplaçant, qui la voit dans « À traiter » ;
@@ -16,7 +17,7 @@
    - le **N+1 absent est prévenu** par une notification (« Pendant votre absence, la FED … est validée par … ») et peut ouvrir la FED pour la consulter, sans pouvoir la valider ;
    - la FED, l'historique et le PDF indiquent « en remplacement de … (N+1 absent) ».
 
-**Qui peut être choisi comme remplaçant ?** Les comptes **actifs** ayant un rôle de responsable : Manager (N+1), RAL/HF, CFO, Direction Générale, Comptabilité. Sont exclus : les simples demandeurs, les administrateurs (ils ne valident rien dans le circuit), le demandeur lui-même et son N+1 habituel (déjà en première ligne).
+**Qui peut être choisi comme remplaçant ?** La liste montre **tout le monde**, mais seuls les comptes **actifs** ayant un rôle de validation sont sélectionnables : Manager (N+1), RAL/HF, CFO, Direction Générale, Comptabilité. Les simples demandeurs et les administrateurs (qui ne valident rien dans le circuit) apparaissent en gris, ainsi que le demandeur lui-même.
 
 **Corrections, retours, changement de responsable**
 
@@ -104,7 +105,27 @@ Une colonne `n1_absent_id` dans `demande` : le N+1 habituel **absent**, vide si 
 ```
 
 
-Une requête « QueryBuilder » qui se lit comme une phrase : les utilisateurs actifs, dont le rôle n'est ni Demandeur ni Administrateur, sauf le demandeur et son N+1, triés par nom. `array_filter` retire une valeur vide (si le demandeur n'avait pas de N+1).
+Une requête « QueryBuilder » qui se lit comme une phrase : les utilisateurs actifs, dont le rôle n'est ni Demandeur ni Administrateur, sauf le demandeur et son N+1, triés par nom. `array_filter` retire une valeur vide (si le demandeur n'avait pas de N+1). C'est **cette** liste que le serveur utilise pour accepter ou refuser le choix.
+
+```php
+    /** @return Utilisateur[] */
+    public function findSansDroitDeRemplacement(Utilisateur $demandeur): array
+    {
+        $remplacants = array_map(fn (Utilisateur $u) => $u->getId(), $this->findRemplacantsPossibles($demandeur));
+        $exclus = array_filter(array_merge($remplacants, [$demandeur->getN1()?->getId()]));
+
+        return $this->createQueryBuilder('u')
+            ->where('u.actif = true')
+            ->andWhere('u.id NOT IN (:exclus)')
+            ->setParameter('exclus', $exclus ?: [0])
+            ->orderBy('u.nom', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+```
+
+
+La seconde requête donne **tous les autres** comptes actifs (sauf le N+1 habituel, déjà en première ligne) : ils sont seulement affichés.
 
 ---
 
@@ -118,9 +139,14 @@ Une requête « QueryBuilder » qui se lit comme une phrase : les utilisateurs a
                     <label for="validateur" class="petit muted">Validateur de la FED</label>
                     <select class="input" id="validateur" name="validateur">
                         <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
-                        <optgroup label="En cas d'absence de mon N+1 : remplaçant">
+                        <optgroup label="En cas d'absence de mon N+1 : remplaçants possibles">
                             {% for r in remplacants %}
                                 <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.estValideeParRemplacant and d.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
+                            {% endfor %}
+                        </optgroup>
+                        <optgroup label="Autres utilisateurs (sans droit de validation)">
+                            {% for a in autresUtilisateurs %}
+                                <option disabled>{{ a.nomComplet }} – {{ a.roleLibelle }} ({{ a.departement }}){{ a == moi ? ' (vous)' }}</option>
                             {% endfor %}
                         </optgroup>
                     </select>
@@ -130,7 +156,8 @@ Une requête « QueryBuilder » qui se lit comme une phrase : les utilisateurs a
 
 
 - La première option a une valeur **vide** (`value=""`) : c'est le N+1 par défaut.
-- `<optgroup>` affiche le petit titre gris « En cas d'absence de mon N+1 : remplaçant » au-dessus des noms.
+- `<optgroup>` affiche les petits titres gris au-dessus de chaque groupe.
+- `<option disabled>` : l'attribut `disabled` rend la ligne **grise et impossible à choisir**. Même si quelqu'un l'activait en trafiquant la page, le serveur refuserait la valeur (elle n'est pas dans la liste des remplaçants).
 - `data-nom` garde le nom de chaque personne pour le JavaScript.
 
 ### Le JavaScript (`public/js/fed.js`, extrait)
@@ -220,7 +247,7 @@ Nouvelle demande **FED-2026-0007** : Aïcha Traoré (CREDIT) commande des cartou
 
 ## 8. Ce qui a été testé
 
-- La liste propose « Serge KOUADIO – mon N+1 (par défaut) » puis les responsables, sans demandeurs, sans administrateurs, sans Awa elle-même.
+- La liste contient les 17 comptes actifs : « Serge KOUADIO – mon N+1 (par défaut) », 8 remplaçants sélectionnables, puis 8 comptes grisés (6 demandeurs dont Awa « (vous) », 2 administrateurs).
 - Choisir Nadia met à jour la case « Signature Manager » et la phrase du haut.
 - Une valeur trafiquée est refusée.
 - Envoi : « transmise à Nadia CISSÉ pour validation (en remplacement de Serge KOUADIO) ».
