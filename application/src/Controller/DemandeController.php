@@ -117,7 +117,7 @@ class DemandeController extends AbstractController
             'd' => $demande,
             'visas' => $visasParNiveau,
             'integrite' => $integrite,
-            'historique' => $historiques->findBy(['demande' => $demande], ['le' => 'DESC']),
+            'historique' => $historiques->findBy(['demande' => $demande], ['le' => 'DESC', 'id' => 'DESC']),
             'acteur' => $this->circuit->estActeurAttendu($demande, $utilisateur),
             'peutTirerPdf' => $this->circuit->peutTirerPdf($demande, $utilisateur),
             'responsables' => $this->responsables(),
@@ -193,6 +193,7 @@ class DemandeController extends AbstractController
     private function formulaire(Request $request, Demande $demande): Response
     {
         $utilisateur = $this->utilisateur();
+        $remplacants = $this->utilisateurs->findRemplacantsPossibles($utilisateur);
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
@@ -245,6 +246,16 @@ class DemandeController extends AbstractController
                 $erreurs['formulaire'] = "Votre département n'a pas encore de responsable (N+1) : contactez l'administrateur.";
             } else {
                 $demande->n1 = $utilisateur->getN1();
+                $demande->n1Absent = null;
+                if ($champ('validateur') !== '') {
+                    $choisi = array_filter($remplacants, fn (Utilisateur $r) => (string) $r->getId() === $champ('validateur'));
+                    if (!$choisi) {
+                        $erreurs['validateur'] = 'Choisissez un validateur dans la liste.';
+                    } else {
+                        $demande->n1 = reset($choisi);
+                        $demande->n1Absent = $utilisateur->getN1();
+                    }
+                }
             }
 
             if (!$erreurs) {
@@ -257,7 +268,8 @@ class DemandeController extends AbstractController
                 $correction = $demande->id !== null;
                 $this->circuit->soumettre($demande, $utilisateur);
                 $this->journal->noter($correction ? 'FED corrigée et renvoyée au N+1' : 'FED créée et transmise au N+1', $demande->reference);
-                $this->addFlash('success', sprintf('FED %s transmise à %s pour validation.', $demande->reference, $demande->n1->getNomComplet()));
+                $this->addFlash('success', sprintf('FED %s transmise à %s pour validation%s.', $demande->reference, $demande->n1->getNomComplet(),
+                    $demande->estValideeParRemplacant() ? sprintf(' (en remplacement de %s)', $demande->n1Absent->getNomComplet()) : ''));
 
                 return $this->redirectToRoute('demande', ['id' => $demande->id]);
             }
@@ -269,6 +281,7 @@ class DemandeController extends AbstractController
             'correction' => $demande->id !== null,
             'raf' => $this->responsables()['raf'],
             'cfo' => $this->responsables()['cfo'],
+            'remplacants' => $remplacants,
         ]);
     }
 

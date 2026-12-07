@@ -37,4 +37,20 @@ class UtilisateurRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['role' => $role, 'actif' => true], ['nom' => 'ASC']);
     }
+
+    /** @return Utilisateur[] */
+    public function findRemplacantsPossibles(Utilisateur $demandeur): array
+    {
+        $exclus = array_filter([$demandeur->getId(), $demandeur->getN1()?->getId()]);
+
+        return $this->createQueryBuilder('u')
+            ->where('u.actif = true')
+            ->andWhere('u.role NOT IN (:roles)')
+            ->andWhere('u.id NOT IN (:exclus)')
+            ->setParameter('roles', ['ROLE_DEMANDEUR', 'ROLE_ADMIN'])
+            ->setParameter('exclus', $exclus)
+            ->orderBy('u.nom', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

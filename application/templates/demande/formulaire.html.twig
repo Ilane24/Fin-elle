@@ -11,7 +11,7 @@
     <div class="page-head">
         <div>
             <h1>{{ correction ? 'Corriger la demande' : 'Nouvelle demande' }}</h1>
-            <p class="muted">Une fois signée, la fiche sera transmise à {{ moi.n1.nomComplet }} ({{ moi.n1.fonction }}, {{ moi.n1.departement }}) pour validation.</p>
+            <p class="muted">Une fois signée, la fiche sera transmise à <b data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</b> pour validation.</p>
         </div>
     </div>
 
@@ -95,8 +95,18 @@
                 </div>
                 <div class="fiche-sign">
                     <h3>Signature Manager</h3>
-                    <div class="sign-box">Réservée au N+1 : {{ moi.n1.nomComplet }}</div>
-                    <div class="sign-meta">Sera complétée lors de la validation.</div>
+                    <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</span></div>
+                    <label for="validateur" class="petit muted">Validateur de la FED</label>
+                    <select class="input" id="validateur" name="validateur">
+                        <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
+                        <optgroup label="En cas d'absence de mon N+1 : remplaçant">
+                            {% for r in remplacants %}
+                                <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.estValideeParRemplacant and d.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
+                            {% endfor %}
+                        </optgroup>
+                    </select>
+                    <span class="aide">Ne changez que si votre N+1 est absent : il sera prévenu que la FED est validée par son remplaçant.</span>
+                    {% if erreurs.validateur is defined %}<span class="erreur">{{ erreurs.validateur }}</span>{% endif %}
                 </div>
             </div>
 

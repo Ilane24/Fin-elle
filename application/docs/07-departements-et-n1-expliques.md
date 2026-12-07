@@ -496,7 +496,7 @@ L'attribut `form="dep12"` relie les champs de la ligne au formulaire placé dans
         $nombre = 0;
         foreach ($this->demandes->findBy(['statut' => 'attente_n1', 'demandeur' => $demandeurs]) as $d) {
             $nouveau = $d->demandeur->getN1();
-            if ($nouveau === null || $nouveau === $d->n1) {
+            if ($nouveau === null || $nouveau === $d->n1 || $d->estValideeParRemplacant()) {
                 continue;
             }
             $d->n1 = $nouveau;
@@ -516,7 +516,7 @@ Sans cela, une FED envoyée à Serge resterait bloquée si Carine devenait respo
 Le contrôle « qui doit valider » a aussi été mis à jour :
 
 ```php
-'attente_n1' => $u === $d->n1 && $u === $d->demandeur->getN1(),
+'attente_n1' => $u === $d->n1 && ($d->estValideeParRemplacant() || $u === $d->demandeur->getN1()),
 ```
 
 
@@ -546,11 +546,47 @@ use Symfony\Component\Routing\Attribute\Route;
 class UtilisateurController extends AbstractController
 {
     #[Route('/utilisateurs', name: 'utilisateurs')]
-    public function index(UtilisateurRepository $utilisateurs): Response
+    public function index(UtilisateurRepository $utilisateurs, #[Autowire('%env(APP_CLE_RESPONSABLES)%')] string $cle): Response
     {
         return $this->render('utilisateur/index.html.twig', [
-            'utilisateurs' => $utilisateurs->findBy([], ['nom' => 'ASC']),
+            'utilisateurs' => $utilisateurs->findBy(['enAttenteValidation' => false], ['nom' => 'ASC']),
+            'enAttente' => $utilisateurs->findBy(['enAttenteValidation' => true], ['creeLe' => 'ASC']),
+            'cle' => $cle,
         ]);
+    }
+
+    #[Route('/utilisateurs/{id}/valider', name: 'utilisateur_valider', methods: ['POST'])]
+    public function valider(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Responsables $responsables, Journal $journal): Response
+    {
+        if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
+            $utilisateur->setEnAttenteValidation(false)->setActif(true);
+            $em->flush();
+            $message = sprintf('Compte de %s validé : la personne peut se connecter.', $utilisateur->getNomComplet());
+            if ($utilisateur->isChefDemande()) {
+                $responsables->designer($utilisateur->getDepartement(), $utilisateur, $this->getUser());
+                $utilisateur->setChefDemande(false);
+                $em->flush();
+                $message .= sprintf(' Elle est maintenant chef (N+1) du département %s.', $utilisateur->getDepartement());
+            }
+            $journal->noter('Validation d\'une demande de compte responsable', $utilisateur->getEmail());
+            $this->addFlash('success', $message);
+        }
+
+        return $this->redirectToRoute('utilisateurs');
+    }
+
+    #[Route('/utilisateurs/{id}/refuser', name: 'utilisateur_refuser', methods: ['POST'])]
+    public function refuser(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Journal $journal): Response
+    {
+        if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
+            $email = $utilisateur->getEmail();
+            $em->remove($utilisateur);
+            $em->flush();
+            $journal->noter('Refus d\'une demande de compte responsable', $email);
+            $this->addFlash('success', sprintf('Demande de %s refusée et supprimée.', $email));
+        }
+
+        return $this->redirectToRoute('utilisateurs');
     }
 
     #[Route('/utilisateurs/nouveau', name: 'utilisateur_nouveau')]
@@ -593,9 +629,12 @@ class UtilisateurController extends AbstractController
             if ($departement === null) {
                 $erreurs['departement'] = 'Choisissez un département.';
             }
+            $motDePasse = $champ('motDePasse');
+            if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse)) {
+                $erreurs['motDePasse'] = '8 caractères minimum, dont au moins 1 chiffre.';
+            }
 
             if (!$erreurs) {
-                $motDePasse = $this->motDePasseProvisoire();
                 $utilisateur = (new Utilisateur())
                     ->setPrenom($champ('prenom'))
                     ->setNom($champ('nom'))
@@ -631,19 +670,25 @@ class UtilisateurController extends AbstractController
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
             'responsables' => $utilisateurs->findResponsables(),
             'domaine' => $domaine,
+            'motDePasseSuggere' => $saisie['motDePasse'] ?? $this->motDePasseProvisoire(),
         ]);
     }
 
     #[Route('/utilisateurs/{id}/reinitialiser', name: 'utilisateur_reinitialiser', methods: ['POST'])]
     public function reinitialiser(Request $request, Utilisateur $utilisateur, UserPasswordHasherInterface $hasher, EntityManagerInterface $em, Journal $journal): Response
     {
+        $motDePasse = trim((string) $request->request->get('motDePasse'));
         if (!$this->isCsrfTokenValid('reinitialiser'.$utilisateur->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
 
             return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
         }
+        if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse)) {
+            $this->addFlash('error', 'Le mot de passe provisoire doit faire 8 caractères minimum, dont au moins 1 chiffre.');
 
-        $motDePasse = $this->motDePasseProvisoire();
+            return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
+        }
+
         $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse))->setMotDePasseProvisoire(true);
         $em->flush();
         $journal->noter('Réinitialisation du mot de passe', $utilisateur->getEmail());
@@ -722,6 +767,7 @@ class UtilisateurController extends AbstractController
             'responsables' => $utilisateurs->findResponsables(),
             'roles' => Utilisateur::ROLES,
             'erreurs' => $erreurs,
+            'motDePasseSuggere' => $this->motDePasseProvisoire(),
         ]);
     }
 

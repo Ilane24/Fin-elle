@@ -31,7 +31,7 @@ class Circuit
         }
 
         return match ($d->statut) {
-            'attente_n1' => $u === $d->n1 && $u === $d->demandeur->getN1(),
+            'attente_n1' => $u === $d->n1 && ($d->estValideeParRemplacant() || $u === $d->demandeur->getN1()),
             'attente_raf', 'md_raf' => $u->getRole() === 'ROLE_RAF',
             'attente_cfo', 'md_dc' => $u->getRole() === 'ROLE_CFO',
             'md_dg' => $u->getRole() === 'ROLE_DG',
@@ -43,7 +43,7 @@ class Circuit
 
     public function peutVoir(Demande $d, Utilisateur $u): bool
     {
-        if (in_array($u->getRole(), self::ROLES_QUI_VOIENT_TOUT, true) || $u === $d->demandeur || $u === $d->n1) {
+        if (in_array($u->getRole(), self::ROLES_QUI_VOIENT_TOUT, true) || $u === $d->demandeur || $u === $d->n1 || $u === $d->n1Absent) {
             return true;
         }
         if ($u->isFacilities() && $d->estFinale()) {
@@ -83,7 +83,13 @@ class Circuit
         $this->em->persist($d);
         $this->signer($d, 'demandeur', $demandeur);
         $this->noter($d, $demandeur, $correction ? sprintf('FED corrigée (version %d), signée et renvoyée au N+1', $d->version) : 'FED remplie, signée et transmise au N+1');
-        $this->notificateur->notifier($d->n1, $d, sprintf('%s vous a transmis la FED %s à valider.', $demandeur->getNomComplet(), $d->reference));
+        if ($d->estValideeParRemplacant()) {
+            $this->noter($d, $demandeur, sprintf('Validation confiée à %s en remplacement de %s (absent)', $d->n1->getNomComplet(), $d->n1Absent->getNomComplet()));
+            $this->notificateur->notifier($d->n1, $d, sprintf('%s vous a transmis la FED %s à valider, en remplacement de %s (absent).', $demandeur->getNomComplet(), $d->reference, $d->n1Absent->getNomComplet()));
+            $this->notificateur->notifier($d->n1Absent, $d, sprintf('Pendant votre absence, la FED %s de %s est validée par %s.', $d->reference, $demandeur->getNomComplet(), $d->n1->getNomComplet()));
+        } else {
+            $this->notificateur->notifier($d->n1, $d, sprintf('%s vous a transmis la FED %s à valider.', $demandeur->getNomComplet(), $d->reference));
+        }
         $this->em->flush();
     }
 
@@ -92,7 +98,9 @@ class Circuit
         $this->verifierActeur($d, $n1, 'attente_n1');
         $this->signer($d, 'n1', $n1);
         $d->statut = 'attente_raf';
-        $this->noter($d, $n1, 'Validée par le N+1 : signature enregistrée apposée');
+        $this->noter($d, $n1, $d->estValideeParRemplacant()
+            ? sprintf('Validée par %s en remplacement de %s : signature enregistrée apposée', $n1->getNomComplet(), $d->n1Absent->getNomComplet())
+            : 'Validée par le N+1 : signature enregistrée apposée');
         $this->notificateur->notifier($d->demandeur, $d, sprintf('Votre FED %s a été validée par votre N+1.', $d->reference));
         $this->notificateur->notifierRole('ROLE_RAF', $d, sprintf('La FED %s attend votre validation (1).', $d->reference));
         $this->em->flush();
@@ -261,7 +269,7 @@ class Circuit
         $nombre = 0;
         foreach ($this->demandes->findBy(['statut' => 'attente_n1', 'demandeur' => $demandeurs]) as $d) {
             $nouveau = $d->demandeur->getN1();
-            if ($nouveau === null || $nouveau === $d->n1) {
+            if ($nouveau === null || $nouveau === $d->n1 || $d->estValideeParRemplacant()) {
                 continue;
             }
             $d->n1 = $nouveau;

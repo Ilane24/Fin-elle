@@ -61,7 +61,7 @@
         <div class="alert alert-info">
             <b>{{ d.statutLibelle }}</b>
             <p>
-                {% if d.statut == 'attente_n1' %}Transmise à {{ d.n1.nomComplet }} (N+1) pour validation.
+                {% if d.statut == 'attente_n1' %}Transmise à {{ d.n1.nomComplet }}{{ d.estValideeParRemplacant ? ', en remplacement de ' ~ d.n1Absent.nomComplet ~ ' (absent),' : ' (N+1)' }} pour validation.
                 {% elseif d.statut in ['md_achat', 'bc_achat'] %}Achat en cours chez Facilities · échéance le {{ d.echeanceAchat|date('d/m/Y à H:i') }}.
                 {% else %}La demande suit son circuit de validation.{% endif %}
             </p>

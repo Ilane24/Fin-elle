@@ -1180,7 +1180,7 @@ Fichier : `templates/demande/formulaire.html.twig`
     <div class="page-head">
         <div>
             <h1>{{ correction ? 'Corriger la demande' : 'Nouvelle demande' }}</h1>
-            <p class="muted">Une fois signée, la fiche sera transmise à {{ moi.n1.nomComplet }} ({{ moi.n1.fonction }}, {{ moi.n1.departement }}) pour validation.</p>
+            <p class="muted">Une fois signée, la fiche sera transmise à <b data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</b> pour validation.</p>
         </div>
     </div>
 
@@ -1264,8 +1264,18 @@ Fichier : `templates/demande/formulaire.html.twig`
                 </div>
                 <div class="fiche-sign">
                     <h3>Signature Manager</h3>
-                    <div class="sign-box">Réservée au N+1 : {{ moi.n1.nomComplet }}</div>
-                    <div class="sign-meta">Sera complétée lors de la validation.</div>
+                    <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</span></div>
+                    <label for="validateur" class="petit muted">Validateur de la FED</label>
+                    <select class="input" id="validateur" name="validateur">
+                        <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
+                        <optgroup label="En cas d'absence de mon N+1 : remplaçant">
+                            {% for r in remplacants %}
+                                <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.estValideeParRemplacant and d.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
+                            {% endfor %}
+                        </optgroup>
+                    </select>
+                    <span class="aide">Ne changez que si votre N+1 est absent : il sera prévenu que la FED est validée par son remplaçant.</span>
+                    {% if erreurs.validateur is defined %}<span class="erreur">{{ erreurs.validateur }}</span>{% endif %}
                 </div>
             </div>
 
@@ -1357,6 +1367,7 @@ Fichier : `src/Controller/DemandeController.php` (extrait)
     private function formulaire(Request $request, Demande $demande): Response
     {
         $utilisateur = $this->utilisateur();
+        $remplacants = $this->utilisateurs->findRemplacantsPossibles($utilisateur);
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
@@ -1409,6 +1420,16 @@ Fichier : `src/Controller/DemandeController.php` (extrait)
                 $erreurs['formulaire'] = "Votre département n'a pas encore de responsable (N+1) : contactez l'administrateur.";
             } else {
                 $demande->n1 = $utilisateur->getN1();
+                $demande->n1Absent = null;
+                if ($champ('validateur') !== '') {
+                    $choisi = array_filter($remplacants, fn (Utilisateur $r) => (string) $r->getId() === $champ('validateur'));
+                    if (!$choisi) {
+                        $erreurs['validateur'] = 'Choisissez un validateur dans la liste.';
+                    } else {
+                        $demande->n1 = reset($choisi);
+                        $demande->n1Absent = $utilisateur->getN1();
+                    }
+                }
             }
 
             if (!$erreurs) {
@@ -1421,7 +1442,8 @@ Fichier : `src/Controller/DemandeController.php` (extrait)
                 $correction = $demande->id !== null;
                 $this->circuit->soumettre($demande, $utilisateur);
                 $this->journal->noter($correction ? 'FED corrigée et renvoyée au N+1' : 'FED créée et transmise au N+1', $demande->reference);
-                $this->addFlash('success', sprintf('FED %s transmise à %s pour validation.', $demande->reference, $demande->n1->getNomComplet()));
+                $this->addFlash('success', sprintf('FED %s transmise à %s pour validation%s.', $demande->reference, $demande->n1->getNomComplet(),
+                    $demande->estValideeParRemplacant() ? sprintf(' (en remplacement de %s)', $demande->n1Absent->getNomComplet()) : ''));
 
                 return $this->redirectToRoute('demande', ['id' => $demande->id]);
             }
@@ -1433,6 +1455,7 @@ Fichier : `src/Controller/DemandeController.php` (extrait)
             'correction' => $demande->id !== null,
             'raf' => $this->responsables()['raf'],
             'cfo' => $this->responsables()['cfo'],
+            'remplacants' => $remplacants,
         ]);
     }
 ```
@@ -1485,6 +1508,14 @@ document.addEventListener('DOMContentLoaded', () => {
     formulaire.querySelectorAll('input[name="proformaJointe"]').forEach((bouton) => {
         bouton.addEventListener('change', () => {
             zoneProforma.hidden = bouton.value !== 'oui';
+        });
+    });
+
+    const validateur = document.getElementById('validateur');
+    validateur.addEventListener('change', () => {
+        const nom = validateur.selectedOptions[0].dataset.nom;
+        document.querySelectorAll('[data-nom-validateur]').forEach((zone) => {
+            zone.textContent = nom;
         });
     });
 
@@ -1609,7 +1640,7 @@ Fichier : `templates/demande/_fed.html.twig`
         </div>
         <div class="fiche-sign">
             {% if acteur and d.statut == 'attente_n1' %}
-                <h3>Votre validation (N+1) *</h3>
+                <h3>Votre validation ({{ d.estValideeParRemplacant ? 'en remplacement de ' ~ d.n1Absent.nomComplet : 'N+1' }}) *</h3>
                 <div class="level-form">
                     <div class="sign-box">Votre signature enregistrée sera apposée ici</div>
                     <form method="post" action="{{ path('demande_action', {id: d.id, action: 'valider-n1'}) }}">
@@ -1624,6 +1655,9 @@ Fichier : `templates/demande/_fed.html.twig`
                     <div class="sign-box refus">Rejetée par {{ d.rejetePar ? d.rejetePar.nomComplet : d.n1.nomComplet }}</div>
                 {% else %}
                     {{ m.signature(visas.n1 ?? null, 'En attente de ' ~ d.n1.nomComplet, integrite.n1 ?? false) }}
+                {% endif %}
+                {% if d.estValideeParRemplacant %}
+                    <div class="sign-meta">En remplacement de {{ d.n1Absent.nomComplet }} (N+1 absent)</div>
                 {% endif %}
             {% endif %}
         </div>

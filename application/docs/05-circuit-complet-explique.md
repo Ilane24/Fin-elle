@@ -201,6 +201,10 @@ class Demande
     #[ORM\JoinColumn(nullable: false)]
     public Utilisateur $n1;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public ?Utilisateur $n1Absent = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     public \DateTimeImmutable $creeLe;
 
@@ -325,6 +329,11 @@ class Demande
         $this->demandeur = $demandeur;
         $this->n1 = $demandeur->getN1();
         $this->creeLe = new \DateTimeImmutable();
+    }
+
+    public function estValideeParRemplacant(): bool
+    {
+        return $this->n1Absent !== null;
     }
 
     public function estMenue(): bool
@@ -780,7 +789,7 @@ class Circuit
         }
 
         return match ($d->statut) {
-            'attente_n1' => $u === $d->n1 && $u === $d->demandeur->getN1(),
+            'attente_n1' => $u === $d->n1 && ($d->estValideeParRemplacant() || $u === $d->demandeur->getN1()),
             'attente_raf', 'md_raf' => $u->getRole() === 'ROLE_RAF',
             'attente_cfo', 'md_dc' => $u->getRole() === 'ROLE_CFO',
             'md_dg' => $u->getRole() === 'ROLE_DG',
@@ -792,7 +801,7 @@ class Circuit
 
     public function peutVoir(Demande $d, Utilisateur $u): bool
     {
-        if (in_array($u->getRole(), self::ROLES_QUI_VOIENT_TOUT, true) || $u === $d->demandeur || $u === $d->n1) {
+        if (in_array($u->getRole(), self::ROLES_QUI_VOIENT_TOUT, true) || $u === $d->demandeur || $u === $d->n1 || $u === $d->n1Absent) {
             return true;
         }
         if ($u->isFacilities() && $d->estFinale()) {
@@ -832,7 +841,13 @@ class Circuit
         $this->em->persist($d);
         $this->signer($d, 'demandeur', $demandeur);
         $this->noter($d, $demandeur, $correction ? sprintf('FED corrigée (version %d), signée et renvoyée au N+1', $d->version) : 'FED remplie, signée et transmise au N+1');
-        $this->notificateur->notifier($d->n1, $d, sprintf('%s vous a transmis la FED %s à valider.', $demandeur->getNomComplet(), $d->reference));
+        if ($d->estValideeParRemplacant()) {
+            $this->noter($d, $demandeur, sprintf('Validation confiée à %s en remplacement de %s (absent)', $d->n1->getNomComplet(), $d->n1Absent->getNomComplet()));
+            $this->notificateur->notifier($d->n1, $d, sprintf('%s vous a transmis la FED %s à valider, en remplacement de %s (absent).', $demandeur->getNomComplet(), $d->reference, $d->n1Absent->getNomComplet()));
+            $this->notificateur->notifier($d->n1Absent, $d, sprintf('Pendant votre absence, la FED %s de %s est validée par %s.', $d->reference, $demandeur->getNomComplet(), $d->n1->getNomComplet()));
+        } else {
+            $this->notificateur->notifier($d->n1, $d, sprintf('%s vous a transmis la FED %s à valider.', $demandeur->getNomComplet(), $d->reference));
+        }
         $this->em->flush();
     }
 
@@ -841,7 +856,9 @@ class Circuit
         $this->verifierActeur($d, $n1, 'attente_n1');
         $this->signer($d, 'n1', $n1);
         $d->statut = 'attente_raf';
-        $this->noter($d, $n1, 'Validée par le N+1 : signature enregistrée apposée');
+        $this->noter($d, $n1, $d->estValideeParRemplacant()
+            ? sprintf('Validée par %s en remplacement de %s : signature enregistrée apposée', $n1->getNomComplet(), $d->n1Absent->getNomComplet())
+            : 'Validée par le N+1 : signature enregistrée apposée');
         $this->notificateur->notifier($d->demandeur, $d, sprintf('Votre FED %s a été validée par votre N+1.', $d->reference));
         $this->notificateur->notifierRole('ROLE_RAF', $d, sprintf('La FED %s attend votre validation (1).', $d->reference));
         $this->em->flush();
@@ -1010,7 +1027,7 @@ class Circuit
         $nombre = 0;
         foreach ($this->demandes->findBy(['statut' => 'attente_n1', 'demandeur' => $demandeurs]) as $d) {
             $nouveau = $d->demandeur->getN1();
-            if ($nouveau === null || $nouveau === $d->n1) {
+            if ($nouveau === null || $nouveau === $d->n1 || $d->estValideeParRemplacant()) {
                 continue;
             }
             $d->n1 = $nouveau;
@@ -1187,6 +1204,13 @@ class Notificateur
     {
         foreach ($this->utilisateurs->findBy(['role' => $role, 'actif' => true]) as $utilisateur) {
             $this->notifier($utilisateur, $demande, $message);
+        }
+    }
+
+    public function notifierAdministrateurs(string $message): void
+    {
+        foreach ($this->utilisateurs->findBy(['role' => 'ROLE_ADMIN', 'actif' => true]) as $administrateur) {
+            $this->em->persist(new Notification($administrateur, null, $message));
         }
     }
 
@@ -1420,7 +1444,7 @@ class PdfFed
         $html = $this->twig->render('pdf/fed.html.twig', [
             'd' => $demande,
             'visas' => $visas,
-            'historique' => $this->historiques->findBy(['demande' => $demande], ['le' => 'ASC']),
+            'historique' => $this->historiques->findBy(['demande' => $demande], ['le' => 'ASC', 'id' => 'ASC']),
             'logo' => 'data:image/png;base64,'.base64_encode(file_get_contents($this->logo)),
         ]);
 
@@ -1641,7 +1665,7 @@ class DemandeController extends AbstractController
             'd' => $demande,
             'visas' => $visasParNiveau,
             'integrite' => $integrite,
-            'historique' => $historiques->findBy(['demande' => $demande], ['le' => 'DESC']),
+            'historique' => $historiques->findBy(['demande' => $demande], ['le' => 'DESC', 'id' => 'DESC']),
             'acteur' => $this->circuit->estActeurAttendu($demande, $utilisateur),
             'peutTirerPdf' => $this->circuit->peutTirerPdf($demande, $utilisateur),
             'responsables' => $this->responsables(),
@@ -1717,6 +1741,7 @@ class DemandeController extends AbstractController
     private function formulaire(Request $request, Demande $demande): Response
     {
         $utilisateur = $this->utilisateur();
+        $remplacants = $this->utilisateurs->findRemplacantsPossibles($utilisateur);
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
@@ -1769,6 +1794,16 @@ class DemandeController extends AbstractController
                 $erreurs['formulaire'] = "Votre département n'a pas encore de responsable (N+1) : contactez l'administrateur.";
             } else {
                 $demande->n1 = $utilisateur->getN1();
+                $demande->n1Absent = null;
+                if ($champ('validateur') !== '') {
+                    $choisi = array_filter($remplacants, fn (Utilisateur $r) => (string) $r->getId() === $champ('validateur'));
+                    if (!$choisi) {
+                        $erreurs['validateur'] = 'Choisissez un validateur dans la liste.';
+                    } else {
+                        $demande->n1 = reset($choisi);
+                        $demande->n1Absent = $utilisateur->getN1();
+                    }
+                }
             }
 
             if (!$erreurs) {
@@ -1781,7 +1816,8 @@ class DemandeController extends AbstractController
                 $correction = $demande->id !== null;
                 $this->circuit->soumettre($demande, $utilisateur);
                 $this->journal->noter($correction ? 'FED corrigée et renvoyée au N+1' : 'FED créée et transmise au N+1', $demande->reference);
-                $this->addFlash('success', sprintf('FED %s transmise à %s pour validation.', $demande->reference, $demande->n1->getNomComplet()));
+                $this->addFlash('success', sprintf('FED %s transmise à %s pour validation%s.', $demande->reference, $demande->n1->getNomComplet(),
+                    $demande->estValideeParRemplacant() ? sprintf(' (en remplacement de %s)', $demande->n1Absent->getNomComplet()) : ''));
 
                 return $this->redirectToRoute('demande', ['id' => $demande->id]);
             }
@@ -1793,6 +1829,7 @@ class DemandeController extends AbstractController
             'correction' => $demande->id !== null,
             'raf' => $this->responsables()['raf'],
             'cfo' => $this->responsables()['cfo'],
+            'remplacants' => $remplacants,
         ]);
     }
 
@@ -2022,11 +2059,47 @@ use Symfony\Component\Routing\Attribute\Route;
 class UtilisateurController extends AbstractController
 {
     #[Route('/utilisateurs', name: 'utilisateurs')]
-    public function index(UtilisateurRepository $utilisateurs): Response
+    public function index(UtilisateurRepository $utilisateurs, #[Autowire('%env(APP_CLE_RESPONSABLES)%')] string $cle): Response
     {
         return $this->render('utilisateur/index.html.twig', [
-            'utilisateurs' => $utilisateurs->findBy([], ['nom' => 'ASC']),
+            'utilisateurs' => $utilisateurs->findBy(['enAttenteValidation' => false], ['nom' => 'ASC']),
+            'enAttente' => $utilisateurs->findBy(['enAttenteValidation' => true], ['creeLe' => 'ASC']),
+            'cle' => $cle,
         ]);
+    }
+
+    #[Route('/utilisateurs/{id}/valider', name: 'utilisateur_valider', methods: ['POST'])]
+    public function valider(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Responsables $responsables, Journal $journal): Response
+    {
+        if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
+            $utilisateur->setEnAttenteValidation(false)->setActif(true);
+            $em->flush();
+            $message = sprintf('Compte de %s validé : la personne peut se connecter.', $utilisateur->getNomComplet());
+            if ($utilisateur->isChefDemande()) {
+                $responsables->designer($utilisateur->getDepartement(), $utilisateur, $this->getUser());
+                $utilisateur->setChefDemande(false);
+                $em->flush();
+                $message .= sprintf(' Elle est maintenant chef (N+1) du département %s.', $utilisateur->getDepartement());
+            }
+            $journal->noter('Validation d\'une demande de compte responsable', $utilisateur->getEmail());
+            $this->addFlash('success', $message);
+        }
+
+        return $this->redirectToRoute('utilisateurs');
+    }
+
+    #[Route('/utilisateurs/{id}/refuser', name: 'utilisateur_refuser', methods: ['POST'])]
+    public function refuser(Request $request, Utilisateur $utilisateur, EntityManagerInterface $em, Journal $journal): Response
+    {
+        if ($this->isCsrfTokenValid('demande'.$utilisateur->getId(), (string) $request->request->get('_token')) && $utilisateur->isEnAttenteValidation()) {
+            $email = $utilisateur->getEmail();
+            $em->remove($utilisateur);
+            $em->flush();
+            $journal->noter('Refus d\'une demande de compte responsable', $email);
+            $this->addFlash('success', sprintf('Demande de %s refusée et supprimée.', $email));
+        }
+
+        return $this->redirectToRoute('utilisateurs');
     }
 
     #[Route('/utilisateurs/nouveau', name: 'utilisateur_nouveau')]
@@ -2069,9 +2142,12 @@ class UtilisateurController extends AbstractController
             if ($departement === null) {
                 $erreurs['departement'] = 'Choisissez un département.';
             }
+            $motDePasse = $champ('motDePasse');
+            if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse)) {
+                $erreurs['motDePasse'] = '8 caractères minimum, dont au moins 1 chiffre.';
+            }
 
             if (!$erreurs) {
-                $motDePasse = $this->motDePasseProvisoire();
                 $utilisateur = (new Utilisateur())
                     ->setPrenom($champ('prenom'))
                     ->setNom($champ('nom'))
@@ -2107,19 +2183,25 @@ class UtilisateurController extends AbstractController
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
             'responsables' => $utilisateurs->findResponsables(),
             'domaine' => $domaine,
+            'motDePasseSuggere' => $saisie['motDePasse'] ?? $this->motDePasseProvisoire(),
         ]);
     }
 
     #[Route('/utilisateurs/{id}/reinitialiser', name: 'utilisateur_reinitialiser', methods: ['POST'])]
     public function reinitialiser(Request $request, Utilisateur $utilisateur, UserPasswordHasherInterface $hasher, EntityManagerInterface $em, Journal $journal): Response
     {
+        $motDePasse = trim((string) $request->request->get('motDePasse'));
         if (!$this->isCsrfTokenValid('reinitialiser'.$utilisateur->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Le formulaire a expiré. Recommencez.');
 
             return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
         }
+        if (!preg_match('/^(?=.*\d).{8,}$/', $motDePasse)) {
+            $this->addFlash('error', 'Le mot de passe provisoire doit faire 8 caractères minimum, dont au moins 1 chiffre.');
 
-        $motDePasse = $this->motDePasseProvisoire();
+            return $this->redirectToRoute('utilisateur_modifier', ['id' => $utilisateur->getId()]);
+        }
+
         $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse))->setMotDePasseProvisoire(true);
         $em->flush();
         $journal->noter('Réinitialisation du mot de passe', $utilisateur->getEmail());
@@ -2198,6 +2280,7 @@ class UtilisateurController extends AbstractController
             'responsables' => $utilisateurs->findResponsables(),
             'roles' => Utilisateur::ROLES,
             'erreurs' => $erreurs,
+            'motDePasseSuggere' => $this->motDePasseProvisoire(),
         ]);
     }
 
@@ -2479,7 +2562,7 @@ Une **macro** est une petite fonction Twig réutilisable :
     <div class="page-head">
         <div>
             <h1>{{ correction ? 'Corriger la demande' : 'Nouvelle demande' }}</h1>
-            <p class="muted">Une fois signée, la fiche sera transmise à {{ moi.n1.nomComplet }} ({{ moi.n1.fonction }}, {{ moi.n1.departement }}) pour validation.</p>
+            <p class="muted">Une fois signée, la fiche sera transmise à <b data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</b> pour validation.</p>
         </div>
     </div>
 
@@ -2563,8 +2646,18 @@ Une **macro** est une petite fonction Twig réutilisable :
                 </div>
                 <div class="fiche-sign">
                     <h3>Signature Manager</h3>
-                    <div class="sign-box">Réservée au N+1 : {{ moi.n1.nomComplet }}</div>
-                    <div class="sign-meta">Sera complétée lors de la validation.</div>
+                    <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</span></div>
+                    <label for="validateur" class="petit muted">Validateur de la FED</label>
+                    <select class="input" id="validateur" name="validateur">
+                        <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
+                        <optgroup label="En cas d'absence de mon N+1 : remplaçant">
+                            {% for r in remplacants %}
+                                <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.estValideeParRemplacant and d.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
+                            {% endfor %}
+                        </optgroup>
+                    </select>
+                    <span class="aide">Ne changez que si votre N+1 est absent : il sera prévenu que la FED est validée par son remplaçant.</span>
+                    {% if erreurs.validateur is defined %}<span class="erreur">{{ erreurs.validateur }}</span>{% endif %}
                 </div>
             </div>
 
@@ -2695,7 +2788,7 @@ La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Dema
         <div class="alert alert-info">
             <b>{{ d.statutLibelle }}</b>
             <p>
-                {% if d.statut == 'attente_n1' %}Transmise à {{ d.n1.nomComplet }} (N+1) pour validation.
+                {% if d.statut == 'attente_n1' %}Transmise à {{ d.n1.nomComplet }}{{ d.estValideeParRemplacant ? ', en remplacement de ' ~ d.n1Absent.nomComplet ~ ' (absent),' : ' (N+1)' }} pour validation.
                 {% elseif d.statut in ['md_achat', 'bc_achat'] %}Achat en cours chez Facilities · échéance le {{ d.echeanceAchat|date('d/m/Y à H:i') }}.
                 {% else %}La demande suit son circuit de validation.{% endif %}
             </p>
@@ -2819,7 +2912,7 @@ La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Dema
         </div>
         <div class="fiche-sign">
             {% if acteur and d.statut == 'attente_n1' %}
-                <h3>Votre validation (N+1) *</h3>
+                <h3>Votre validation ({{ d.estValideeParRemplacant ? 'en remplacement de ' ~ d.n1Absent.nomComplet : 'N+1' }}) *</h3>
                 <div class="level-form">
                     <div class="sign-box">Votre signature enregistrée sera apposée ici</div>
                     <form method="post" action="{{ path('demande_action', {id: d.id, action: 'valider-n1'}) }}">
@@ -2834,6 +2927,9 @@ La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Dema
                     <div class="sign-box refus">Rejetée par {{ d.rejetePar ? d.rejetePar.nomComplet : d.n1.nomComplet }}</div>
                 {% else %}
                     {{ m.signature(visas.n1 ?? null, 'En attente de ' ~ d.n1.nomComplet, integrite.n1 ?? false) }}
+                {% endif %}
+                {% if d.estValideeParRemplacant %}
+                    <div class="sign-meta">En remplacement de {{ d.n1Absent.nomComplet }} (N+1 absent)</div>
                 {% endif %}
             {% endif %}
         </div>
@@ -3310,7 +3406,7 @@ La barre de progression : `(maintenant − début) ÷ 72 h`, en pourcentage. Ble
     <tr><th style="text-align:center">Signature Demandeur</th><th style="text-align:center">Signature Manager</th></tr>
     <tr>
         <td class="signature">{{ m.signature(visas.demandeur ?? null, '—') }}</td>
-        <td class="signature">{{ m.signature(visas.n1 ?? null, 'En attente de ' ~ d.n1.nomComplet) }}</td>
+        <td class="signature">{{ m.signature(visas.n1 ?? null, 'En attente de ' ~ d.n1.nomComplet) }}{% if d.estValideeParRemplacant %}<div class="meta">En remplacement de {{ d.n1Absent.nomComplet }} (N+1 absent)</div>{% endif %}</td>
     </tr>
 </table>
 
@@ -3477,6 +3573,14 @@ document.addEventListener('DOMContentLoaded', () => {
     formulaire.querySelectorAll('input[name="proformaJointe"]').forEach((bouton) => {
         bouton.addEventListener('change', () => {
             zoneProforma.hidden = bouton.value !== 'oui';
+        });
+    });
+
+    const validateur = document.getElementById('validateur');
+    validateur.addEventListener('change', () => {
+        const nom = validateur.selectedOptions[0].dataset.nom;
+        document.querySelectorAll('[data-nom-validateur]').forEach((zone) => {
+            zone.textContent = nom;
         });
     });
 
@@ -3763,6 +3867,8 @@ En production, il n'y a pas de données de démonstration. Cette commande pose l
 
         $flyers = $this->fed($u['eric.konan'], Demande::BON_COMMANDE, 'Impression de flyers commerciaux', [['Imprimerie Nationale', 60000]]);
         $this->circuit->rejeter($flyers, $u['nadia.cisse'], 'Merci de joindre au moins deux pro-formas pour comparer les prix.');
+
+        $this->fed($u['aicha.traore'], Demande::BON_COMMANDE, "Cartouches d'encre pour le service Crédit", [['Bureau Vallée CI', 145000], ['Ivoire Bureautique', 152000]], 'Adama est en congé : validation confiée à Aminata Koné.', $u['aminata.kone']);
     }
 ```
 

@@ -31,7 +31,7 @@
         </div>
         <div class="fiche-sign">
             {% if acteur and d.statut == 'attente_n1' %}
-                <h3>Votre validation (N+1) *</h3>
+                <h3>Votre validation ({{ d.estValideeParRemplacant ? 'en remplacement de ' ~ d.n1Absent.nomComplet : 'N+1' }}) *</h3>
                 <div class="level-form">
                     <div class="sign-box">Votre signature enregistrée sera apposée ici</div>
                     <form method="post" action="{{ path('demande_action', {id: d.id, action: 'valider-n1'}) }}">
@@ -46,6 +46,9 @@
                     <div class="sign-box refus">Rejetée par {{ d.rejetePar ? d.rejetePar.nomComplet : d.n1.nomComplet }}</div>
                 {% else %}
                     {{ m.signature(visas.n1 ?? null, 'En attente de ' ~ d.n1.nomComplet, integrite.n1 ?? false) }}
+                {% endif %}
+                {% if d.estValideeParRemplacant %}
+                    <div class="sign-meta">En remplacement de {{ d.n1Absent.nomComplet }} (N+1 absent)</div>
                 {% endif %}
             {% endif %}
         </div>

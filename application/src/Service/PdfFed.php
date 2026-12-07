@@ -29,7 +29,7 @@ class PdfFed
         $html = $this->twig->render('pdf/fed.html.twig', [
             'd' => $demande,
             'visas' => $visas,
-            'historique' => $this->historiques->findBy(['demande' => $demande], ['le' => 'ASC']),
+            'historique' => $this->historiques->findBy(['demande' => $demande], ['le' => 'ASC', 'id' => 'ASC']),
             'logo' => 'data:image/png;base64,'.base64_encode(file_get_contents($this->logo)),
         ]);
 

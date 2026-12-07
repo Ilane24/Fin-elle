@@ -46,6 +46,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    const validateur = document.getElementById('validateur');
+    validateur.addEventListener('change', () => {
+        const nom = validateur.selectedOptions[0].dataset.nom;
+        document.querySelectorAll('[data-nom-validateur]').forEach((zone) => {
+            zone.textContent = nom;
+        });
+    });
+
     formulaire.addEventListener('input', mettreAJour);
     formulaire.addEventListener('change', mettreAJour);
     mettreAJour();

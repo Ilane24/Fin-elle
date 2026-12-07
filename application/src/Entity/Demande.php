@@ -58,6 +58,10 @@ class Demande
     #[ORM\JoinColumn(nullable: false)]
     public Utilisateur $n1;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public ?Utilisateur $n1Absent = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     public \DateTimeImmutable $creeLe;
 
@@ -182,6 +186,11 @@ class Demande
         $this->demandeur = $demandeur;
         $this->n1 = $demandeur->getN1();
         $this->creeLe = new \DateTimeImmutable();
+    }
+
+    public function estValideeParRemplacant(): bool
+    {
+        return $this->n1Absent !== null;
     }
 
     public function estMenue(): bool
