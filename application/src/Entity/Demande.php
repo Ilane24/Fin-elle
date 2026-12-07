@@ -16,7 +16,7 @@ class Demande
     public const SEUIL_DG = 150001;
     public const DELAI_ACHAT_HEURES = 72;
 
-    public const TRANCHES = ['< 50 000', '> 50 000', '> 100 000', '> 1 500 000', '< 1 500 000'];
+    public const TRANCHES = ['<50.000', '>50.000>100.000', '>100.000>1.500.000', '<1.500.000'];
 
     public const STATUTS = [
         'attente_n1' => ['En attente N+1', 'b-warning'],

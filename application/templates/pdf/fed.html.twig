@@ -3,8 +3,34 @@
 <head>
 <meta charset="UTF-8">
 <style>
-    @page { margin: 28px 32px; }
-    body { font-family: "DejaVu Sans", sans-serif; font-size: 10px; color: #2F3437; }
+    @page { margin: 28px 34px; }
+    body { font-family: "DejaVu Sans", sans-serif; font-size: 10px; color: #000; }
+    .filigrane-logo { position: fixed; top: 330px; left: 60px; width: 600px; opacity: .06; }
+    .filigrane-travail { position: fixed; top: 45%; left: 0; right: 0; text-align: center; font-size: 46px; color: #DC092F; opacity: .12; transform: rotate(-30deg); }
+
+    /* Fiche d'engagement de dépenses : reproduction du formulaire Word 05SUP02V03 */
+    .w { font-family: "DejaVu Serif", serif; font-size: 10.5px; }
+    .w-entete { width: 100%; border-collapse: collapse; }
+    .w-entete td { padding: 0 0 4px; vertical-align: bottom; border: 0; }
+    .w-code { width: 22%; font-weight: bold; font-style: italic; font-size: 12px; }
+    .w-titre { text-align: center; font-weight: bold; font-size: 16px; }
+    .w-rouge { height: 5px; background: #DC092F; margin-bottom: 14px; }
+    .w-section { border-top: 4px double #000; border-bottom: 2px solid #000; text-align: center; font-weight: bold; font-size: 11.5px; padding: 4px 0; margin: 10px 0 0; }
+    .w-cadre { width: 100%; border-collapse: collapse; border: 1px solid #000; border-top: 0; }
+    .w-cadre td { padding: 5px 7px; border-bottom: 1px dashed #000; vertical-align: top; }
+    .w-cadre tr:last-child td { border-bottom: 0; }
+    .w-cadre td.sep { border-left: 1px dashed #000; }
+    .w-sig { width: 100%; border-collapse: collapse; border: 2px solid #000; margin-top: 0; }
+    .w-sig th { font-weight: bold; text-align: center; padding: 5px; font-size: 11px; }
+    .w-sig th + th, .w-sig td + td { border-left: 2px solid #000; }
+    .w-sig td { height: 66px; text-align: center; vertical-align: middle; padding: 4px; }
+    .w-sig img { max-height: 48px; max-width: 200px; }
+    .w-sig-bloc { border: 2px solid #000; border-bottom-width: 3px; margin-top: 18px; padding: 5px 7px 4px; min-height: 60px; }
+    .w-sig-bloc img { max-height: 50px; max-width: 220px; }
+    .w-meta { font-size: 8px; color: #444; }
+    .w-case { font-family: "DejaVu Sans", sans-serif; }
+
+    /* Fiche de menues dépenses et bon de commande */
     h1 { font-size: 13px; text-align: center; text-transform: uppercase; margin: 0; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
     td, th { border: 1px solid #9AA0A6; padding: 5px 6px; vertical-align: top; text-align: left; }
@@ -18,9 +44,12 @@
     .meta { font-size: 8px; color: #646363; text-align: center; }
     .num { text-align: right; }
     .note { color: #A8201A; font-style: italic; font-weight: bold; font-size: 9px; }
-    .on { font-weight: bold; color: #DC092F; }
     .saut { page-break-before: always; }
-    .filigrane { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 46px; color: #DC092F; opacity: .12; transform: rotate(-30deg); }
+    .w-cadre, .w-sig { margin-bottom: 0; }
+    .w-cadre td, .w-sig td, .w-sig th { border-top: 0; border-right: 0; }
+    .w-cadre td { border-left: 0; }
+    .w-sig th { background: none; text-transform: none; border-left: 0; border-bottom: 0; }
+    .w-sig td { border-bottom: 0; border-left: 0; }
 </style>
 </head>
 <body>
@@ -35,58 +64,92 @@
 {% endmacro %}
 {% import _self as m %}
 
-{% if not d.estFinale %}<div class="filigrane">DOCUMENT DE TRAVAIL</div>{% endif %}
+<img class="filigrane-logo" src="{{ logo }}" alt="">
+{% if not d.estFinale %}<div class="filigrane-travail">DOCUMENT DE TRAVAIL</div>{% endif %}
 
-<table class="entete">
-    <tr>
-        <td style="width:30%"><img src="{{ logo }}" style="height:34px" alt="Fin'Elle"></td>
-        <td><h1>Fiche d'engagement de dépenses</h1></td>
-        <td style="width:30%; text-align:right"><span class="code">05SUP02V03</span><br>{{ d.reference }}{{ d.version > 1 ? ' · v' ~ d.version }}</td>
-    </tr>
-</table>
-
-<table>
-    <tr><td colspan="2" class="section">Demandeur</td></tr>
-    <tr><td><span class="etiquette">Date</span>{{ d.creeLe|date('d/m/Y') }}</td><td><span class="etiquette">Objet</span>{{ d.objet }}</td></tr>
-    <tr><td><span class="etiquette">Demandeur</span>{{ d.demandeur.nomComplet }}</td><td><span class="etiquette">Département</span>{{ d.demandeur.departement }}</td></tr>
-    <tr><td><span class="etiquette">Fonction</span>{{ d.demandeur.fonction }}</td><td><span class="etiquette">Référence N°</span>{{ d.reference }}</td></tr>
-    <tr><td><span class="etiquette">Pro-forma</span>{{ d.proformaJointe ? 'Oui' : 'Non' }}</td><td><span class="etiquette">Montant estimé</span>{{ d.montantEstime|fcfa }}</td></tr>
-    {% if d.precisions %}<tr><td colspan="2"><span class="etiquette">Précisions</span>{{ d.precisions }}</td></tr>{% endif %}
-    <tr><th style="text-align:center">Signature Demandeur</th><th style="text-align:center">Signature Manager</th></tr>
-    <tr>
-        <td class="signature">{{ m.signature(visas.demandeur ?? null, '—') }}</td>
-        <td class="signature">{{ m.signature(visas.n1 ?? null, 'En attente de ' ~ d.n1.nomComplet) }}{% if d.estValideeParRemplacant %}<div class="meta">En remplacement de {{ d.n1Absent.nomComplet }} (N+1 absent)</div>{% endif %}</td>
-    </tr>
-</table>
-
-<table>
-    <tr><td colspan="3" class="section">Validation (1) de la demande par RAL/HF</td></tr>
-    <tr>
-        <td colspan="3"><span class="etiquette">Montant achat</span>
-            {% for i, libelle in constant('App\\Entity\\Demande::TRANCHES') %}
-                <span class="{{ i == d.tranche ? 'on' }}">[{{ i == d.tranche ? 'X' : ' ' }}] {{ libelle }}</span>&nbsp;&nbsp;
-            {% endfor %}
-        </td>
-    </tr>
-    {% for i, pf in d.proformas %}
+<div class="w">
+    <table class="w-entete">
         <tr>
-            <td><span class="etiquette">Proforma {{ i + 1 }}</span>{{ pf.fournisseur ?: '—' }}</td>
-            <td><span class="etiquette">Réf N°</span>{{ pf.reference ?: '—' }}</td>
-            <td class="num"><span class="etiquette">Montant</span>{{ pf.montant ? pf.montant|fcfa : '—' }}</td>
+            <td class="w-code">05SUP02V03</td>
+            <td class="w-titre">FICHE D’ENGAGEMENT DE DEPENSES</td>
+            <td style="width:22%"></td>
         </tr>
-    {% endfor %}
-    <tr><td colspan="2"><span class="etiquette">Réserve</span>{{ d.reserveRaf ?: '—' }}</td><td><span class="etiquette">Date</span>{{ d.dateRaf ? d.dateRaf|date('d/m/Y') : '—' }}</td></tr>
-    <tr><td colspan="3" class="signature">{{ m.signature(visas.raf ?? null, 'En attente du RAL/HF') }}</td></tr>
-</table>
+    </table>
+    <div class="w-rouge"></div>
 
-<table>
-    <tr><td colspan="2" class="section">Validation (2) de la demande par CFO</td></tr>
+    <div class="w-section">DEMANDEUR</div>
+    <table class="w-cadre">
+        <tr><td colspan="2">Date : {{ d.creeLe|date('d/m/Y') }}</td></tr>
+        <tr>
+            <td style="width:50%">Demandeur : {{ d.demandeur.nomComplet }}</td>
+            <td class="sep">Objet : {{ d.objet }}</td>
+        </tr>
+        <tr>
+            <td>Fonction : {{ d.demandeur.fonction }}</td>
+            <td class="sep">Service : {{ d.demandeur.departement }}</td>
+        </tr>
+        <tr>
+            <td>Pro-forma : <span class="w-case">{{ d.proformaJointe ? '☒' : '☐' }}</span> oui &nbsp;&nbsp;&nbsp;&nbsp; <span class="w-case">{{ d.proformaJointe ? '☐' : '☒' }}</span> non</td>
+            <td class="sep">Référence N° : {{ d.reference }}</td>
+        </tr>
+    </table>
+    <table class="w-sig">
+        <tr><th style="width:50%">Signature Demandeur</th><th>Signature Manager</th></tr>
+        <tr>
+            <td>{{ m.signature(visas.demandeur ?? null, '') }}</td>
+            <td>
+                {{ m.signature(visas.n1 ?? null, '') }}
+                {% if d.estValideeParRemplacant %}<div class="w-meta">En remplacement de {{ d.n1Absent.nomComplet }} (N+1 absent)</div>{% endif %}
+            </td>
+        </tr>
+    </table>
+
+    <div class="w-section" style="margin-top:18px">VALIDATION (1) DE LA DEMANDE PAR RAL/HF</div>
+    <table class="w-cadre">
+        <tr><td colspan="3">Fonction : {{ raf ? raf.fonction|upper }}</td></tr>
+        <tr><td colspan="3">Nom-Prénom : {{ raf ? raf.nomComplet|upper }}</td></tr>
+        <tr>
+            <td colspan="3">Montant Achat :
+                {% for i, libelle in constant('App\\Entity\\Demande::TRANCHES') %}
+                    &nbsp;&nbsp;<span class="w-case">{{ visas.demandeur is defined and i == d.tranche ? '☒' : '☐' }}</span>{{ libelle }}
+                {% endfor %}
+            </td>
+        </tr>
+        {% for i in 0..2 %}
+            {% set pf = d.proformas[i] ?? {fournisseur: '', reference: '', montant: 0} %}
+            <tr>
+                <td style="width:42%">Proforma {{ i + 1 }} : {{ pf.fournisseur }}</td>
+                <td class="sep" style="width:30%">Réf N° : {{ pf.reference }}</td>
+                <td class="sep">Montant : {{ pf.montant ? pf.montant|number_format(0, ',', ' ') }} FCFA</td>
+            </tr>
+        {% endfor %}
+        <tr><td colspan="3">Réserve<sup>1</sup> : {{ d.reserveRaf }}</td></tr>
+        <tr><td colspan="3">Date : {{ d.dateRaf ? d.dateRaf|date('d/m/Y') }}</td></tr>
+    </table>
+    <div class="w-sig-bloc">
+        Signature :
+        <div style="text-align:center">{{ m.signature(visas.raf ?? null, '') }}</div>
+    </div>
+
+    <div class="w-section" style="margin-top:18px">VALIDATION (2) DE LA DEMANDE PAR CFO</div>
     {% set retenue = d.proformaRetenue is not null ? d.proformas[d.proformaRetenue] : null %}
-    <tr><td colspan="2"><span class="etiquette">Proforma retenue</span>{{ retenue ? 'Proforma ' ~ (d.proformaRetenue + 1) ~ ' – ' ~ retenue.fournisseur ~ ' (Réf. ' ~ retenue.reference ~ ')' : '—' }}</td></tr>
-    <tr><td><span class="etiquette">Montant en chiffre</span>{{ d.montantValide ? d.montantValide|fcfa : '—' }}</td><td><span class="etiquette">Montant en lettre</span>{{ d.montantLettres ?: '—' }}</td></tr>
-    <tr><td><span class="etiquette">Réserve</span>{{ d.reserveCfo ?: '—' }}</td><td><span class="etiquette">Date</span>{{ d.dateCfo ? d.dateCfo|date('d/m/Y') : '—' }}</td></tr>
-    <tr><td colspan="2" class="signature">{{ m.signature(visas.cfo ?? null, 'En attente du CFO') }}</td></tr>
-</table>
+    <table class="w-cadre">
+        <tr><td colspan="2">Fonction : {{ cfo ? cfo.fonction|upper }}</td></tr>
+        <tr><td colspan="2">Nom-Prénom : {{ cfo ? cfo.nomComplet|upper }}</td></tr>
+        <tr>
+            <td style="width:26%">Proforma Retenue</td>
+            <td class="sep">{{ retenue ? 'Proforma ' ~ (d.proformaRetenue + 1) ~ ' – ' ~ retenue.fournisseur ~ ' (Réf. ' ~ retenue.reference ~ ')' }}</td>
+        </tr>
+        <tr><td colspan="2">Montant en Chiffre : <b>{{ d.montantValide ? d.montantValide|number_format(0, ',', ' ') }} FCFA</b></td></tr>
+        <tr><td colspan="2">Montant en Lettre : {{ d.montantLettres }}</td></tr>
+        <tr><td colspan="2">Réserve<sup>2</sup> : {{ d.reserveCfo }}</td></tr>
+        <tr><td colspan="2">Date : {{ d.dateCfo ? d.dateCfo|date('d/m/Y') }}</td></tr>
+    </table>
+    <div class="w-sig-bloc">
+        Signature :
+        <div style="text-align:center">{{ m.signature(visas.cfo ?? null, '') }}</div>
+    </div>
+</div>
 
 {% if d.estMenue and visas.md_raf is defined %}
     <div class="saut"></div>
@@ -160,6 +223,5 @@
     </table>
 {% endif %}
 
-<p class="meta">Document généré par Fin'Elle le {{ 'now'|date('d/m/Y à H:i') }}{{ not d.estFinale ? ' · document de travail, la FED finale est tirée par Facilities' }}.</p>
 </body>
 </html>
