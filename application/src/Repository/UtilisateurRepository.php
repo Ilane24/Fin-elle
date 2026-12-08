@@ -45,9 +45,7 @@ class UtilisateurRepository extends ServiceEntityRepository
 
         return $this->createQueryBuilder('u')
             ->where('u.actif = true')
-            ->andWhere('u.role NOT IN (:roles)')
             ->andWhere('u.id NOT IN (:exclus)')
-            ->setParameter('roles', ['ROLE_DEMANDEUR', 'ROLE_ADMIN'])
             ->setParameter('exclus', $exclus)
             ->orderBy('u.nom', 'ASC')
             ->getQuery()

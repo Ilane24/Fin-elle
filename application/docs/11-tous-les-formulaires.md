@@ -1268,14 +1268,14 @@ Fichier : `templates/demande/formulaire.html.twig`
                     <label for="validateur" class="petit muted">Validateur de la FED</label>
                     <select class="input" id="validateur" name="validateur">
                         <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
-                        <optgroup label="En cas d'absence de mon N+1 : remplaçants possibles">
+                        <optgroup label="En cas d'absence de mon N+1 : remplaçant">
                             {% for r in remplacants %}
                                 <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.estValideeParRemplacant and d.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
                             {% endfor %}
                         </optgroup>
-                        <optgroup label="Autres utilisateurs (sans droit de validation)">
+                        <optgroup label="Non sélectionnable">
                             {% for a in autresUtilisateurs %}
-                                <option disabled>{{ a.nomComplet }} – {{ a.roleLibelle }} ({{ a.departement }}){{ a == moi ? ' (vous)' }}</option>
+                                <option disabled>{{ a.nomComplet }} – {{ a.roleLibelle }} ({{ a.departement }}){{ a == moi ? ' (vous : on ne valide pas sa propre FED)' }}</option>
                             {% endfor %}
                         </optgroup>
                     </select>

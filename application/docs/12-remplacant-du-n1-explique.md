@@ -8,8 +8,8 @@
 
 1. Dans la FED, sous la case **« Signature Manager »**, une liste **« Validateur de la FED »** :
    - première ligne, choisie par défaut : **mon N+1** ;
-   - puis, sous « En cas d'absence de mon N+1 : remplaçants possibles », les comptes qui ont un rôle de validation : **sélectionnables** ;
-   - enfin, sous « Autres utilisateurs (sans droit de validation) », **tous les autres comptes actifs** (demandeurs, administrateurs, et soi-même marqué « (vous) ») : affichés en gris, **non sélectionnables**.
+   - puis, sous « En cas d'absence de mon N+1 : remplaçant », **tous les comptes actifs**, quel que soit leur rôle (demandeurs, managers, RAL/HF, CFO, DG, Comptabilité, administrateurs) : tous **sélectionnables** ;
+   - enfin, sous « Non sélectionnable », le demandeur lui-même, en gris : on ne valide pas sa propre FED.
 2. Si le demandeur ne touche à rien, rien ne change : la FED part chez son N+1.
 3. S'il choisit un remplaçant :
    - la FED part chez le remplaçant, qui la voit dans « À traiter » ;
@@ -17,7 +17,7 @@
    - le **N+1 absent est prévenu** par une notification (« Pendant votre absence, la FED … est validée par … ») et peut ouvrir la FED pour la consulter, sans pouvoir la valider ;
    - la FED, l'historique et le PDF indiquent « en remplacement de … (N+1 absent) ».
 
-**Qui peut être choisi comme remplaçant ?** La liste montre **tout le monde**, mais seuls les comptes **actifs** ayant un rôle de validation sont sélectionnables : Manager (N+1), RAL/HF, CFO, Direction Générale, Comptabilité. Les simples demandeurs et les administrateurs (qui ne valident rien dans le circuit) apparaissent en gris, ainsi que le demandeur lui-même.
+**Qui peut être choisi comme remplaçant ?** **Absolument tous les comptes actifs**, peu importe le type de compte. Seules exceptions : le demandeur lui-même (on ne valide pas sa propre FED) et son N+1 habituel (déjà en première ligne). Les comptes désactivés ou en attente de validation n'apparaissent pas.
 
 **Corrections, retours, changement de responsable**
 
@@ -94,9 +94,7 @@ Une colonne `n1_absent_id` dans `demande` : le N+1 habituel **absent**, vide si 
 
         return $this->createQueryBuilder('u')
             ->where('u.actif = true')
-            ->andWhere('u.role NOT IN (:roles)')
             ->andWhere('u.id NOT IN (:exclus)')
-            ->setParameter('roles', ['ROLE_DEMANDEUR', 'ROLE_ADMIN'])
             ->setParameter('exclus', $exclus)
             ->orderBy('u.nom', 'ASC')
             ->getQuery()
@@ -105,7 +103,7 @@ Une colonne `n1_absent_id` dans `demande` : le N+1 habituel **absent**, vide si 
 ```
 
 
-Une requête « QueryBuilder » qui se lit comme une phrase : les utilisateurs actifs, dont le rôle n'est ni Demandeur ni Administrateur, sauf le demandeur et son N+1, triés par nom. `array_filter` retire une valeur vide (si le demandeur n'avait pas de N+1). C'est **cette** liste que le serveur utilise pour accepter ou refuser le choix.
+Une requête « QueryBuilder » qui se lit comme une phrase : les utilisateurs actifs, sauf le demandeur et son N+1, triés par nom (aucun filtre sur le rôle). `array_filter` retire une valeur vide (si le demandeur n'avait pas de N+1). C'est **cette** liste que le serveur utilise pour accepter ou refuser le choix.
 
 ```php
     /** @return Utilisateur[] */
@@ -125,7 +123,7 @@ Une requête « QueryBuilder » qui se lit comme une phrase : les utilisateurs a
 ```
 
 
-La seconde requête donne **tous les autres** comptes actifs (sauf le N+1 habituel, déjà en première ligne) : ils sont seulement affichés.
+La seconde requête donne les comptes actifs qui ne sont **pas** dans la première liste (en pratique : le demandeur lui-même) : ils sont seulement affichés, en gris.
 
 ---
 
@@ -139,14 +137,14 @@ La seconde requête donne **tous les autres** comptes actifs (sauf le N+1 habitu
                     <label for="validateur" class="petit muted">Validateur de la FED</label>
                     <select class="input" id="validateur" name="validateur">
                         <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
-                        <optgroup label="En cas d'absence de mon N+1 : remplaçants possibles">
+                        <optgroup label="En cas d'absence de mon N+1 : remplaçant">
                             {% for r in remplacants %}
                                 <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.estValideeParRemplacant and d.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
                             {% endfor %}
                         </optgroup>
-                        <optgroup label="Autres utilisateurs (sans droit de validation)">
+                        <optgroup label="Non sélectionnable">
                             {% for a in autresUtilisateurs %}
-                                <option disabled>{{ a.nomComplet }} – {{ a.roleLibelle }} ({{ a.departement }}){{ a == moi ? ' (vous)' }}</option>
+                                <option disabled>{{ a.nomComplet }} – {{ a.roleLibelle }} ({{ a.departement }}){{ a == moi ? ' (vous : on ne valide pas sa propre FED)' }}</option>
                             {% endfor %}
                         </optgroup>
                     </select>
@@ -247,7 +245,8 @@ Nouvelle demande **FED-2026-0007** : Aïcha Traoré (CREDIT) commande des cartou
 
 ## 8. Ce qui a été testé
 
-- La liste contient les 17 comptes actifs : « Serge KOUADIO – mon N+1 (par défaut) », 8 remplaçants sélectionnables, puis 8 comptes grisés (6 demandeurs dont Awa « (vous) », 2 administrateurs).
+- La liste contient les 17 comptes actifs : « Serge KOUADIO – mon N+1 (par défaut) », 15 remplaçants sélectionnables (demandeurs et administrateurs compris), puis Awa elle-même en gris.
+- Awa confie sa FED à Fatou (simple demandeuse) : Fatou la voit dans « À traiter » et la valide.
 - Choisir Nadia met à jour la case « Signature Manager » et la phrase du haut.
 - Une valeur trafiquée est refusée.
 - Envoi : « transmise à Nadia CISSÉ pour validation (en remplacement de Serge KOUADIO) ».
