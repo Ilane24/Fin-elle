@@ -22,6 +22,8 @@
     .w-cadre td { padding: 5px 7px; border-bottom: 1px dashed #000; vertical-align: top; }
     .w-cadre tr:last-child td { border-bottom: 0; }
     .w-cadre td.sep { border-left: 1px dashed #000; }
+    .w-cadre.ouvert { border-bottom: 0; }
+    .w-cadre.ouvert tr:last-child td { border-bottom: 1px dashed #000; }
     .w-sig { border: 2px solid #000; }
     .w-sig th { font-weight: bold; text-align: center; padding: 5px; font-size: 11px; }
     .w-sig th + th, .w-sig td + td { border-left: 2px solid #000; }
@@ -219,17 +221,20 @@
 {% if d.bcNumero %}
     <div class="saut"></div>
     {{ m.entete('05SUP03V03', 'BON DE COMMANDE') }}
-    <table class="w-cadre" style="border-top:1px solid #000; table-layout:fixed">
-        <colgroup><col style="width:50%"><col style="width:50%"></colgroup>
+    <table class="w-cadre ouvert" style="border-top:1px solid #000">
         <tr>
-            <td>Date : {{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</td>
+            <td style="width:50%">Date : {{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</td>
             <td class="sep">N° : {{ d.bcNumero }}</td>
         </tr>
-        <tr><td colspan="2">Nom fournisseur : {{ d.bcFournisseur }}</td></tr>
-        <tr><td colspan="2">Adresse : {{ d.bcAdresse }}</td></tr>
-        <tr><td colspan="2">Référence : {{ d.bcReference }}</td></tr>
+    </table>
+    <table class="w-cadre ouvert">
+        <tr><td>Nom fournisseur : {{ d.bcFournisseur }}</td></tr>
+        <tr><td>Adresse : {{ d.bcAdresse }}</td></tr>
+        <tr><td>Référence : {{ d.bcReference }}</td></tr>
+    </table>
+    <table class="w-cadre">
         <tr>
-            <td>Téléphone : {{ d.bcTelephone }}</td>
+            <td style="width:50%">Téléphone : {{ d.bcTelephone }}</td>
             <td class="sep">Email : {{ d.bcEmail }}</td>
         </tr>
     </table>
