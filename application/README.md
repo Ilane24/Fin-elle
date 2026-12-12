@@ -21,6 +21,7 @@ La maquette d'origine se trouve dans le dossier `../maquette` et n'est pas modif
 | `docs/14-finalisation-expliquee.md` | Étape finale : sécurité (blocage des essais, déconnexion automatique), pages d'erreur, listes paginées, tests, historique mensuel et export, répertoire des fournisseurs, rappels des 72 h, e-mails |
 | `docs/15-serveur-de-messagerie.md` | **Brancher l'envoi des e-mails** : quoi demander au service informatique, quoi écrire dans `.env.local` |
 | `docs/guide-utilisateur/README.md` | **Guide utilisateur**, rôle par rôle (non technique) |
+| `docs/16-processus-bon-de-commande.md` | Le processus du bon de commande (la Comptabilité délivre le BC sans le signer) |
 | `docs/11-tous-les-formulaires.md` | **Le code de tous les formulaires du site**, où ils sont et comment les modifier |
 | `docs/06-mise-en-production.md` | Installer l'application sur le serveur de l'entreprise (mode production, secrets, Apache, sauvegardes) |
 

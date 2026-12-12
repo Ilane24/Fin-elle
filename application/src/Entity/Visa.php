@@ -20,7 +20,6 @@ class Visa
         'md_dg' => 'Menue dépense · Direction Générale',
         'achat' => 'Achat · Facilities',
         'compta' => 'Menue dépense · visa Comptabilité',
-        'bc' => 'Bon de commande · Comptabilité',
     ];
 
     #[ORM\Id]

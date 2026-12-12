@@ -106,6 +106,9 @@ class CircuitTest extends KernelTestCase
         self::assertSame('bc_achat', $d->statut);
         self::assertSame(400000, $d->bcTotal);
         self::assertMatchesRegularExpression('/^BC-\d{4}-\d{4}$/', $d->bcNumero);
+        self::assertSame('paul.yao@cofina-demo.com', $d->bcDelivrePar->getEmail());
+        self::assertNotNull($d->bcDelivreLe);
+        self::assertNull($this->visa($d, 'bc'), 'La Comptabilité délivre le bon de commande sans le signer.');
 
         $this->circuit->confirmerAchat($d, $this->u('koffi.nguessan'), 'Prosuma Pro', 400000, 'facture.pdf', null);
         self::assertSame('cloturee', $d->statut);

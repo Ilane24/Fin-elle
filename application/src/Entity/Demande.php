@@ -156,6 +156,13 @@ class Demande
     public ?string $bcConditions = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public ?\DateTimeImmutable $bcDelivreLe = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public ?Utilisateur $bcDelivrePar = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public ?\DateTimeImmutable $debutAchat = null;
 
     #[ORM\Column(options: ['default' => false])]

@@ -168,7 +168,7 @@ Menu **À traiter** : les fiches de menues dépenses **à partir de 150 001 FCFA
 
 - Choisissez le fournisseur dans le **répertoire** (adresse, téléphone et e-mail se remplissent) ou saisissez-le.
 - Ajoutez les lignes (désignation, quantité, prix unitaire) : le total se calcule seul ; un avertissement s'affiche s'il dépasse le montant validé.
-- Cliquez sur **« Signer et délivrer le bon de commande à Facilities »** : le numéro BC est attribué, le délai de 72 h démarre.
+- Cliquez sur **« Délivrer le bon de commande à Facilities »** : le numéro BC est attribué, la date et votre nom sont enregistrés (la Comptabilité ne signe pas le BC dans l'application), le délai de 72 h démarre.
 
 **Menue dépense** (après l'achat) : renseignez le budget prévisionnel, la réalisation mensuelle, l'imputation et la désignation, ajoutez d'autres justificatifs si besoin, puis **« Viser et clôturer »**.
 

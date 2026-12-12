@@ -124,6 +124,8 @@ Les libellés sont recopiés du Word, tels quels. La case cochée est calculée 
     .w-cadre td { padding: 5px 7px; border-bottom: 1px dashed #000; vertical-align: top; }
     .w-cadre tr:last-child td { border-bottom: 0; }
     .w-cadre td.sep { border-left: 1px dashed #000; }
+    .w-cadre.ouvert { border-bottom: 0; }
+    .w-cadre.ouvert tr:last-child td { border-bottom: 1px dashed #000; }
     .w-sig { border: 2px solid #000; }
     .w-sig th { font-weight: bold; text-align: center; padding: 5px; font-size: 11px; }
     .w-sig th + th, .w-sig td + td { border-left: 2px solid #000; }
@@ -321,17 +323,20 @@ Les libellés sont recopiés du Word, tels quels. La case cochée est calculée 
 {% if d.bcNumero %}
     <div class="saut"></div>
     {{ m.entete('05SUP03V03', 'BON DE COMMANDE') }}
-    <table class="w-cadre" style="border-top:1px solid #000; table-layout:fixed">
-        <colgroup><col style="width:50%"><col style="width:50%"></colgroup>
+    <table class="w-cadre ouvert" style="border-top:1px solid #000">
         <tr>
-            <td>Date : {{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</td>
+            <td style="width:50%">Date : {{ d.bcDelivreLe ? d.bcDelivreLe|date('d/m/Y') }}</td>
             <td class="sep">N° : {{ d.bcNumero }}</td>
         </tr>
-        <tr><td colspan="2">Nom fournisseur : {{ d.bcFournisseur }}</td></tr>
-        <tr><td colspan="2">Adresse : {{ d.bcAdresse }}</td></tr>
-        <tr><td colspan="2">Référence : {{ d.bcReference }}</td></tr>
+    </table>
+    <table class="w-cadre ouvert">
+        <tr><td>Nom fournisseur : {{ d.bcFournisseur }}</td></tr>
+        <tr><td>Adresse : {{ d.bcAdresse }}</td></tr>
+        <tr><td>Référence : {{ d.bcReference }}</td></tr>
+    </table>
+    <table class="w-cadre">
         <tr>
-            <td>Téléphone : {{ d.bcTelephone }}</td>
+            <td style="width:50%">Téléphone : {{ d.bcTelephone }}</td>
             <td class="sep">Email : {{ d.bcEmail }}</td>
         </tr>
     </table>
@@ -360,8 +365,8 @@ Les libellés sont recopiés du Word, tels quels. La case cochée est calculée 
         <tr><th style="width:33%">RAMG</th><th style="width:34%">CFO</th><th>Fournisseur</th></tr>
         <tr><td></td><td></td><td></td></tr>
     </table>
-    {% if visas.bc is defined %}
-        <p class="w-meta">Délivré à Facilities le {{ visas.bc.signeLe|date('d/m/Y à H:i') }} par {{ visas.bc.signataire.nomComplet }} (Comptabilité) · signé électroniquement.</p>
+    {% if d.bcDelivreLe %}
+        <p class="w-meta">Délivré à Facilities le {{ d.bcDelivreLe|date('d/m/Y à H:i') }}{{ d.bcDelivrePar ? ' par ' ~ d.bcDelivrePar.nomComplet }} (Comptabilité).</p>
     {% endif %}
 {% endif %}
 </body>

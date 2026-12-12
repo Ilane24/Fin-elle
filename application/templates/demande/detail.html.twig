@@ -80,7 +80,7 @@
         <div class="circuit">
             {% set rejetAffiche = false %}
             {% for etape in etapes %}
-                {% set faite = visas[etape[1]] is defined %}
+                {% set faite = visas[etape[1]] is defined or (etape[1] == 'bc' and d.bcDelivreLe) %}
                 {% set rejet = not faite and d.statut == 'rejetee' and not rejetAffiche %}
                 {% if rejet %}{% set rejetAffiche = true %}{% endif %}
                 <div class="etape {{ faite ? 'faite' : (rejet ? 'rejet' : (d.statut == etape[0] ? 'en-cours')) }}">

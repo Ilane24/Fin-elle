@@ -866,7 +866,7 @@ composer audit
 
 ## 13. La base de données
 
-Fichier : `migrations/Version20261212095408.php`
+Fichier : `migrations/Version20261212105859.php`
 
 ```php
 <?php
@@ -878,27 +878,29 @@ namespace DoctrineMigrations;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
-final class Version20261212095408 extends AbstractMigration
+final class Version20261212105859 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return 'Répertoire des fournisseurs, accès au répertoire, rappels du délai d\'achat de 72 h';
+        return 'Bon de commande délivré sans signature de la Comptabilité : date et auteur de la délivrance';
     }
 
     public function up(Schema $schema): void
     {
-        $this->addSql('CREATE TABLE fournisseur (id INT AUTO_INCREMENT NOT NULL, nom VARCHAR(150) NOT NULL, type VARCHAR(20) NOT NULL, domaine VARCHAR(150) DEFAULT NULL, contact VARCHAR(150) DEFAULT NULL, telephone VARCHAR(30) DEFAULT NULL, email VARCHAR(180) DEFAULT NULL, adresse VARCHAR(255) DEFAULT NULL, actif TINYINT NOT NULL, cree_le DATETIME NOT NULL, ajoute_par_id INT DEFAULT NULL, UNIQUE INDEX UNIQ_369ECA326C6E55B5 (nom), INDEX IDX_369ECA32DAA76F43 (ajoute_par_id), PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4');
-        $this->addSql('ALTER TABLE fournisseur ADD CONSTRAINT FK_369ECA32DAA76F43 FOREIGN KEY (ajoute_par_id) REFERENCES utilisateur (id) ON DELETE SET NULL');
-        $this->addSql('ALTER TABLE demande ADD rappel_achat_envoye TINYINT DEFAULT 0 NOT NULL, ADD retard_achat_signale TINYINT DEFAULT 0 NOT NULL');
-        $this->addSql('ALTER TABLE utilisateur ADD acces_repertoire TINYINT DEFAULT 0 NOT NULL');
+        $this->addSql('ALTER TABLE demande ADD bc_delivre_le DATETIME DEFAULT NULL, ADD bc_delivre_par_id INT DEFAULT NULL');
+        $this->addSql('ALTER TABLE demande ADD CONSTRAINT FK_2694D7A5BB10C6E1 FOREIGN KEY (bc_delivre_par_id) REFERENCES utilisateur (id) ON DELETE SET NULL');
+        $this->addSql('CREATE INDEX IDX_2694D7A5BB10C6E1 ON demande (bc_delivre_par_id)');
+
+        $this->addSql("UPDATE demande d INNER JOIN visa v ON v.demande_id = d.id AND v.niveau = 'bc'
+            SET d.bc_delivre_le = v.signe_le, d.bc_delivre_par_id = v.signataire_id");
+        $this->addSql("DELETE FROM visa WHERE niveau = 'bc'");
     }
 
     public function down(Schema $schema): void
     {
-        $this->addSql('ALTER TABLE fournisseur DROP FOREIGN KEY FK_369ECA32DAA76F43');
-        $this->addSql('DROP TABLE fournisseur');
-        $this->addSql('ALTER TABLE demande DROP rappel_achat_envoye, DROP retard_achat_signale');
-        $this->addSql('ALTER TABLE utilisateur DROP acces_repertoire');
+        $this->addSql('ALTER TABLE demande DROP FOREIGN KEY FK_2694D7A5BB10C6E1');
+        $this->addSql('DROP INDEX IDX_2694D7A5BB10C6E1 ON demande');
+        $this->addSql('ALTER TABLE demande DROP bc_delivre_le, DROP bc_delivre_par_id');
     }
 }
 ```

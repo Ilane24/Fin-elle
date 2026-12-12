@@ -61,12 +61,12 @@
             </div>
             <p class="fiche-note">(*) Dépôt de la facture en 3 exemplaires (1 originale + 2 copies) + BL + BC signé par le fournisseur lui-même.</p>
             <div class="fiche-cell full">
-                <div><button class="btn btn-success">Signer et délivrer le bon de commande à Facilities</button></div>
+                <div><button class="btn btn-success">Délivrer le bon de commande à Facilities</button></div>
             </div>
         </form>
     {% elseif d.bcNumero %}
         <div class="fiche-grid">
-            <div class="fiche-cell"><span>Date</span><b>{{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</b></div>
+            <div class="fiche-cell"><span>Date</span><b>{{ d.bcDelivreLe ? d.bcDelivreLe|date('d/m/Y') }}</b></div>
             <div class="fiche-cell"><span>N°</span><b>{{ d.bcNumero }}</b></div>
             <div class="fiche-cell full"><span>Nom fournisseur</span><b>{{ d.bcFournisseur }}</b></div>
             <div class="fiche-cell full"><span>Adresse</span><b>{{ d.bcAdresse ?: '—' }}</b></div>
@@ -92,11 +92,10 @@
             <div class="bc-cond">– Mode de paiement : par chèque (APSFD-CI)</div>
         </div>
         <p class="fiche-note">(*) Dépôt de la facture en 3 exemplaires (1 originale + 2 copies) + BL + BC signé par le fournisseur lui-même.</p>
-        {% if visas.bc is defined %}
+        {% if d.bcDelivreLe %}
             <div class="fiche-cell full">
                 <span>Délivré à Facilities</span>
-                <b>{{ visas.bc.signeLe|date('d/m/Y à H:i') }} par {{ visas.bc.signataire.nomComplet }} (Comptabilité)</b>
-                <span class="verrou {{ integrite.bc ? '' : 'casse' }}">{{ integrite.bc ? 'Signé et verrouillé' : 'Modifié après signature !' }}</span>
+                <b>{{ d.bcDelivreLe|date('d/m/Y à H:i') }}{{ d.bcDelivrePar ? ' par ' ~ d.bcDelivrePar.nomComplet }} (Comptabilité)</b>
             </div>
         {% endif %}
     {% else %}

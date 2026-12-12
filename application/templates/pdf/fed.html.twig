@@ -223,7 +223,7 @@
     {{ m.entete('05SUP03V03', 'BON DE COMMANDE') }}
     <table class="w-cadre ouvert" style="border-top:1px solid #000">
         <tr>
-            <td style="width:50%">Date : {{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</td>
+            <td style="width:50%">Date : {{ d.bcDelivreLe ? d.bcDelivreLe|date('d/m/Y') }}</td>
             <td class="sep">N° : {{ d.bcNumero }}</td>
         </tr>
     </table>
@@ -263,8 +263,8 @@
         <tr><th style="width:33%">RAMG</th><th style="width:34%">CFO</th><th>Fournisseur</th></tr>
         <tr><td></td><td></td><td></td></tr>
     </table>
-    {% if visas.bc is defined %}
-        <p class="w-meta">Délivré à Facilities le {{ visas.bc.signeLe|date('d/m/Y à H:i') }} par {{ visas.bc.signataire.nomComplet }} (Comptabilité) · signé électroniquement.</p>
+    {% if d.bcDelivreLe %}
+        <p class="w-meta">Délivré à Facilities le {{ d.bcDelivreLe|date('d/m/Y à H:i') }}{{ d.bcDelivrePar ? ' par ' ~ d.bcDelivrePar.nomComplet }} (Comptabilité).</p>
     {% endif %}
 {% endif %}
 </body>

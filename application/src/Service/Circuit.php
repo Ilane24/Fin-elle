@@ -219,7 +219,8 @@ class Circuit
         $d->bcLignes = $donnees['lignes'];
         $d->bcTotal = array_sum(array_map(fn (array $l) => $l['quantite'] * $l['prixUnitaire'], $donnees['lignes']));
         $d->bcConditions = $donnees['conditions'];
-        $this->signer($d, 'bc', $compta);
+        $d->bcDelivreLe = new \DateTimeImmutable();
+        $d->bcDelivrePar = $compta;
         $d->statut = 'bc_achat';
         $d->debutAchat = new \DateTimeImmutable();
         $this->noter($d, $compta, sprintf('Bon de commande %s établi et délivré à Facilities', $d->bcNumero));
@@ -323,7 +324,6 @@ class Circuit
             'demandeur' => [$d->objet, $d->precisions, $d->montantEstime, $d->proformas, $d->fichierProforma],
             'raf' => [$d->reserveRaf],
             'cfo' => [$d->proformaRetenue, $d->montantValide, $d->reserveCfo],
-            'bc' => [$d->bcNumero, $d->bcFournisseur, $d->bcLignes, $d->bcTotal, $d->bcConditions],
             'achat' => [$d->achatFournisseur, $d->achatMontant, $d->achatFacture],
             'compta' => [$d->comptaNumero, $d->budgetPrevisionnel, $d->realisationMensuelle, $d->imputation, $d->designation],
             default => [],

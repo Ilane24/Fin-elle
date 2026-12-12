@@ -299,6 +299,13 @@ class Demande
     public ?string $bcConditions = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public ?\DateTimeImmutable $bcDelivreLe = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public ?Utilisateur $bcDelivrePar = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public ?\DateTimeImmutable $debutAchat = null;
 
     #[ORM\Column(options: ['default' => false])]
@@ -454,7 +461,6 @@ class Visa
         'md_dg' => 'Menue dépense · Direction Générale',
         'achat' => 'Achat · Facilities',
         'compta' => 'Menue dépense · visa Comptabilité',
-        'bc' => 'Bon de commande · Comptabilité',
     ];
 
     #[ORM\Id]
@@ -1068,7 +1074,8 @@ class Circuit
         $d->bcLignes = $donnees['lignes'];
         $d->bcTotal = array_sum(array_map(fn (array $l) => $l['quantite'] * $l['prixUnitaire'], $donnees['lignes']));
         $d->bcConditions = $donnees['conditions'];
-        $this->signer($d, 'bc', $compta);
+        $d->bcDelivreLe = new \DateTimeImmutable();
+        $d->bcDelivrePar = $compta;
         $d->statut = 'bc_achat';
         $d->debutAchat = new \DateTimeImmutable();
         $this->noter($d, $compta, sprintf('Bon de commande %s établi et délivré à Facilities', $d->bcNumero));
@@ -1172,7 +1179,6 @@ class Circuit
             'demandeur' => [$d->objet, $d->precisions, $d->montantEstime, $d->proformas, $d->fichierProforma],
             'raf' => [$d->reserveRaf],
             'cfo' => [$d->proformaRetenue, $d->montantValide, $d->reserveCfo],
-            'bc' => [$d->bcNumero, $d->bcFournisseur, $d->bcLignes, $d->bcTotal, $d->bcConditions],
             'achat' => [$d->achatFournisseur, $d->achatMontant, $d->achatFacture],
             'compta' => [$d->comptaNumero, $d->budgetPrevisionnel, $d->realisationMensuelle, $d->imputation, $d->designation],
             default => [],
@@ -2935,7 +2941,7 @@ La mise en page reprend la FED Word (05SUP02V03) comme la maquette : partie Dema
         <div class="circuit">
             {% set rejetAffiche = false %}
             {% for etape in etapes %}
-                {% set faite = visas[etape[1]] is defined %}
+                {% set faite = visas[etape[1]] is defined or (etape[1] == 'bc' and d.bcDelivreLe) %}
                 {% set rejet = not faite and d.statut == 'rejetee' and not rejetAffiche %}
                 {% if rejet %}{% set rejetAffiche = true %}{% endif %}
                 <div class="etape {{ faite ? 'faite' : (rejet ? 'rejet' : (d.statut == etape[0] ? 'en-cours')) }}">
@@ -3386,12 +3392,12 @@ Fidèle à la fiche « Version 01 » : identification, tableau « Validation de 
             </div>
             <p class="fiche-note">(*) Dépôt de la facture en 3 exemplaires (1 originale + 2 copies) + BL + BC signé par le fournisseur lui-même.</p>
             <div class="fiche-cell full">
-                <div><button class="btn btn-success">Signer et délivrer le bon de commande à Facilities</button></div>
+                <div><button class="btn btn-success">Délivrer le bon de commande à Facilities</button></div>
             </div>
         </form>
     {% elseif d.bcNumero %}
         <div class="fiche-grid">
-            <div class="fiche-cell"><span>Date</span><b>{{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</b></div>
+            <div class="fiche-cell"><span>Date</span><b>{{ d.bcDelivreLe ? d.bcDelivreLe|date('d/m/Y') }}</b></div>
             <div class="fiche-cell"><span>N°</span><b>{{ d.bcNumero }}</b></div>
             <div class="fiche-cell full"><span>Nom fournisseur</span><b>{{ d.bcFournisseur }}</b></div>
             <div class="fiche-cell full"><span>Adresse</span><b>{{ d.bcAdresse ?: '—' }}</b></div>
@@ -3417,11 +3423,10 @@ Fidèle à la fiche « Version 01 » : identification, tableau « Validation de 
             <div class="bc-cond">– Mode de paiement : par chèque (APSFD-CI)</div>
         </div>
         <p class="fiche-note">(*) Dépôt de la facture en 3 exemplaires (1 originale + 2 copies) + BL + BC signé par le fournisseur lui-même.</p>
-        {% if visas.bc is defined %}
+        {% if d.bcDelivreLe %}
             <div class="fiche-cell full">
                 <span>Délivré à Facilities</span>
-                <b>{{ visas.bc.signeLe|date('d/m/Y à H:i') }} par {{ visas.bc.signataire.nomComplet }} (Comptabilité)</b>
-                <span class="verrou {{ integrite.bc ? '' : 'casse' }}">{{ integrite.bc ? 'Signé et verrouillé' : 'Modifié après signature !' }}</span>
+                <b>{{ d.bcDelivreLe|date('d/m/Y à H:i') }}{{ d.bcDelivrePar ? ' par ' ~ d.bcDelivrePar.nomComplet }} (Comptabilité)</b>
             </div>
         {% endif %}
     {% else %}
@@ -3713,7 +3718,7 @@ La barre de progression : `(maintenant − début) ÷ 72 h`, en pourcentage. Ble
     {{ m.entete('05SUP03V03', 'BON DE COMMANDE') }}
     <table class="w-cadre ouvert" style="border-top:1px solid #000">
         <tr>
-            <td style="width:50%">Date : {{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</td>
+            <td style="width:50%">Date : {{ d.bcDelivreLe ? d.bcDelivreLe|date('d/m/Y') }}</td>
             <td class="sep">N° : {{ d.bcNumero }}</td>
         </tr>
     </table>
@@ -3753,8 +3758,8 @@ La barre de progression : `(maintenant − début) ÷ 72 h`, en pourcentage. Ble
         <tr><th style="width:33%">RAMG</th><th style="width:34%">CFO</th><th>Fournisseur</th></tr>
         <tr><td></td><td></td><td></td></tr>
     </table>
-    {% if visas.bc is defined %}
-        <p class="w-meta">Délivré à Facilities le {{ visas.bc.signeLe|date('d/m/Y à H:i') }} par {{ visas.bc.signataire.nomComplet }} (Comptabilité) · signé électroniquement.</p>
+    {% if d.bcDelivreLe %}
+        <p class="w-meta">Délivré à Facilities le {{ d.bcDelivreLe|date('d/m/Y à H:i') }}{{ d.bcDelivrePar ? ' par ' ~ d.bcDelivrePar.nomComplet }} (Comptabilité).</p>
     {% endif %}
 {% endif %}
 </body>
