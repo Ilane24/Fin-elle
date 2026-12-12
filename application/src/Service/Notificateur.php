@@ -13,12 +13,14 @@ class Notificateur
     public function __construct(
         private EntityManagerInterface $em,
         private UtilisateurRepository $utilisateurs,
+        private Courriel $courriel,
     ) {
     }
 
     public function notifier(Utilisateur $destinataire, Demande $demande, string $message): void
     {
         $this->em->persist(new Notification($destinataire, $demande, $message));
+        $this->courriel->envoyer($destinataire, $message, $demande);
     }
 
     public function notifierRole(string $role, Demande $demande, string $message): void
@@ -32,6 +34,7 @@ class Notificateur
     {
         foreach ($this->utilisateurs->findBy(['role' => 'ROLE_ADMIN', 'actif' => true]) as $administrateur) {
             $this->em->persist(new Notification($administrateur, null, $message));
+            $this->courriel->envoyer($administrateur, $message);
         }
     }
 

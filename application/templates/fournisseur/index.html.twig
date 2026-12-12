@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Répertoire des fournisseurs{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <h1>Répertoire des fournisseurs et prestataires</h1>
+            <p class="muted">Réservé à Facilities et à la Communication. Les fournisseurs actifs sont proposés lors de la saisie des pro-formas et du bon de commande.</p>
+        </div>
+        <div class="groupe-boutons">
+            <input type="search" class="input recherche" placeholder="Rechercher un nom, un domaine…" data-filtre-tableau="#tableFournisseurs" aria-label="Filtrer le répertoire">
+            <a href="{{ path('fournisseur_nouveau') }}" class="btn btn-primary">Ajouter</a>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table id="tableFournisseurs">
+            <thead><tr><th>Nom</th><th>Type</th><th>Domaine</th><th>Contact</th><th>Téléphone</th><th>E-mail</th><th>Statut</th><th></th></tr></thead>
+            <tbody>
+            {% for f in fournisseurs %}
+                <tr>
+                    <td><b>{{ f.nom }}</b>{% if f.adresse %}<div class="muted petit">{{ f.adresse }}</div>{% endif %}</td>
+                    <td>{{ f.typeLibelle }}</td>
+                    <td>{{ f.domaine ?: '—' }}</td>
+                    <td>{{ f.contact ?: '—' }}</td>
+                    <td>{{ f.telephone ?: '—' }}</td>
+                    <td>{{ f.email ?: '—' }}</td>
+                    <td>{% if f.actif %}<span class="badge b-success">Actif</span>{% else %}<span class="badge b-neutral">Inactif</span>{% endif %}</td>
+                    <td><a href="{{ path('fournisseur_modifier', {id: f.id}) }}" class="btn btn-ghost btn-petit">Modifier</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8" class="vide">Le répertoire est vide : cliquez sur « Ajouter ».</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

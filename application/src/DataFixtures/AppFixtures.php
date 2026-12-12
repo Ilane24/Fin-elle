@@ -5,6 +5,7 @@ namespace App\DataFixtures;
 use App\Command\CreerAdminCommand;
 use App\Entity\Demande;
 use App\Entity\Departement;
+use App\Entity\Fournisseur;
 use App\Entity\SignatureReference;
 use App\Entity\Utilisateur;
 use App\Repository\DemandeRepository;
@@ -52,6 +53,15 @@ class AppFixtures extends Fixture
     ];
 
     public const ADMIN_PAR_DEFAUT = ['admin@cofina-demo.com', CreerAdminCommand::MOT_DE_PASSE_PAR_DEFAUT];
+
+    private const FOURNISSEURS = [
+        ['Bureau Vallée CI', 'fournisseur', 'Fournitures de bureau', '+225 27 22 44 10 10', 'contact@bureauvallee.ci', 'ABIDJAN, Cocody'],
+        ['Clim Services', 'prestataire', 'Climatisation (vente, pose, entretien)', '+225 27 21 00 00 00', 'contact@climservices.ci', 'ABIDJAN, Zone 4'],
+        ['Imprimerie Nationale', 'prestataire', 'Impression, supports de communication', '+225 27 20 30 40 50', 'devis@imprimerie.ci', 'ABIDJAN, Plateau'],
+        ['Ivoire Sécurité', 'fournisseur', 'Vidéosurveillance, sécurité', '+225 27 22 50 60 70', 'ventes@ivoiresecurite.ci', 'ABIDJAN, Marcory'],
+        ['Librairie de France', 'fournisseur', 'Papeterie, fournitures', '+225 27 20 30 30 30', 'pro@librairiedefrance.ci', 'ABIDJAN, Plateau'],
+        ['Prosuma Pro', 'fournisseur', 'Mobilier et équipement', '+225 27 22 40 50 60', 'commandes@prosuma.ci', 'ABIDJAN, Treichville'],
+    ];
 
     private const FACILITIES = ['serge.kouadio', 'fatou.diallo', 'koffi.nguessan'];
 
@@ -121,6 +131,19 @@ class AppFixtures extends Fixture
                 $this->chiffrement->chiffrer('[]', $utilisateur),
                 1,
             ));
+        }
+        $manager->flush();
+
+        foreach (self::FOURNISSEURS as [$nom, $type, $domaine, $telephone, $email, $adresse]) {
+            $fournisseur = new Fournisseur();
+            $fournisseur->nom = $nom;
+            $fournisseur->type = $type;
+            $fournisseur->domaine = $domaine;
+            $fournisseur->telephone = $telephone;
+            $fournisseur->email = $email;
+            $fournisseur->adresse = $adresse;
+            $fournisseur->ajoutePar = $utilisateurs['koffi.nguessan'];
+            $manager->persist($fournisseur);
         }
         $manager->flush();
 

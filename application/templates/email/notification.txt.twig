@@ -1,0 +1,11 @@
+Bonjour {{ destinataire.prenom }},
+
+{{ message }}
+{% if demande %}
+
+{{ demande.reference }} · {{ demande.objet }} · {{ demande.montant|fcfa }}
+{% endif %}
+
+Ouvrir dans Fin'Elle : {{ lien }}
+
+Ce message est envoyé automatiquement, merci de ne pas y répondre.

@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+{% import 'demande/_macros.html.twig' as m %}
+
+{% block title %}Historique mensuel{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <h1>Historique mensuel</h1>
+            <p class="muted">Les demandes que vous pouvez consulter, filtrées par mois, statut, département et type. L'export s'ouvre directement dans Excel.</p>
+        </div>
+        <a class="btn btn-primary" href="{{ path('historique_export', filtres) }}">Exporter (Excel / CSV)</a>
+    </div>
+
+    <form method="get" class="card sans-survol filtres">
+        <div class="champ">
+            <label for="mois">Mois</label>
+            <input class="input" type="month" id="mois" name="mois" value="{{ filtres.mois }}">
+        </div>
+        <div class="champ">
+            <label for="statut">Statut</label>
+            <select class="input" id="statut" name="statut">
+                <option value="">Tous</option>
+                {% for code, s in statuts %}<option value="{{ code }}" {{ filtres.statut == code ? 'selected' }}>{{ s[0] }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="champ">
+            <label for="departement">Département</label>
+            <select class="input" id="departement" name="departement">
+                <option value="">Tous</option>
+                {% for dep in departements %}<option value="{{ dep.id }}" {{ filtres.departement == dep.id ? 'selected' }}>{{ dep.nom }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="champ">
+            <label for="type">Type</label>
+            <select class="input" id="type" name="type">
+                <option value="">Tous</option>
+                <option value="menue" {{ filtres.type == 'menue' ? 'selected' }}>Menue dépense</option>
+                <option value="bc" {{ filtres.type == 'bc' ? 'selected' }}>Bon de commande</option>
+            </select>
+        </div>
+        <div class="champ">
+            <label for="q">Recherche</label>
+            <input class="input" id="q" name="q" value="{{ filtres.q }}" placeholder="Référence, objet, demandeur…">
+        </div>
+        <div class="groupe-boutons">
+            <button class="btn btn-primary">Filtrer</button>
+            <a class="btn btn-ghost" href="{{ path('historique', {mois: ''}) }}">Toutes les périodes</a>
+        </div>
+    </form>
+
+    <div class="kpis">
+        <div class="card kpi sans-survol"><span class="kpi-top">Demandes</span><span class="kpi-val">{{ total }}</span></div>
+        <div class="card kpi sans-survol"><span class="kpi-top">Montant validé par le CFO</span><span class="kpi-val">{{ montantValide|fcfa }}</span></div>
+        <div class="card kpi sans-survol"><span class="kpi-top">Clôturées</span><span class="kpi-val">{{ parStatut.cloturee ?? 0 }}</span></div>
+        <div class="card kpi sans-survol"><span class="kpi-top">Rejetées</span><span class="kpi-val">{{ parStatut.rejetee ?? 0 }}</span></div>
+    </div>
+
+    {{ m.tableau(demandes, 'Aucune demande pour ces critères.') }}
+
+    {% if pages > 1 %}
+        <nav class="pagination" aria-label="Pages">
+            <span class="muted">Page {{ page }} sur {{ pages }}</span>
+            <div class="groupe-boutons">
+                {% if page > 1 %}<a class="btn btn-ghost btn-petit" href="{{ path('historique', filtres|merge({page: page - 1})) }}">← Précédente</a>{% endif %}
+                {% if page < pages %}<a class="btn btn-ghost btn-petit" href="{{ path('historique', filtres|merge({page: page + 1})) }}">Suivante →</a>{% endif %}
+            </div>
+        </nav>
+    {% endif %}
+{% endblock %}

@@ -158,6 +158,12 @@ class Demande
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public ?\DateTimeImmutable $debutAchat = null;
 
+    #[ORM\Column(options: ['default' => false])]
+    public bool $rappelAchatEnvoye = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    public bool $retardAchatSignale = false;
+
     #[ORM\Column(length: 150, nullable: true)]
     public ?string $achatFournisseur = null;
 

@@ -117,6 +117,7 @@ class UtilisateurController extends AbstractController
                     ->setRole($champ('role'))
                     ->setDepartement($departement)
                     ->setFacilities(isset($saisie['facilities']))
+                    ->setAccesRepertoire(isset($saisie['accesRepertoire']))
                     ->setMotDePasseProvisoire(true);
                 $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse));
                 if (isset($saisie['compteMenuesDepenses'])) {
@@ -217,7 +218,8 @@ class UtilisateurController extends AbstractController
                     ->setDepartement($departement)
                     ->setN1DuResponsable($resteResponsable ? $n1 : null)
                     ->setActif($request->request->has('actif'))
-                    ->setFacilities($request->request->has('facilities'));
+                    ->setFacilities($request->request->has('facilities'))
+                    ->setAccesRepertoire($request->request->has('accesRepertoire'));
 
                 if ($request->request->has('compteMenuesDepenses') && !$utilisateur->hasCompteMenuesDepenses()) {
                     $utilisateur->ouvrirCompteMenuesDepenses($utilisateur->getNumeroCompteMd() ?? $utilisateurs->prochainNumeroCompteMd());

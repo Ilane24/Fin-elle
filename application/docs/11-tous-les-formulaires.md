@@ -195,28 +195,30 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusException;
 use Symfony\Component\Security\Core\Exception\InvalidCsrfTokenException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 class SecurityController extends AbstractController
 {
     #[Route('/connexion', name: 'connexion')]
-    public function connexion(AuthenticationUtils $authentification): Response
+    public function connexion(Request $request, AuthenticationUtils $authentification): Response
     {
         if ($this->getUser()) {
             return $this->redirectToRoute('accueil');
         }
 
-        return $this->pageDeConnexion($authentification, 'collaborateurs');
+        return $this->pageDeConnexion($request, $authentification, 'collaborateurs');
     }
 
     #[Route('/espace-responsables', name: 'connexion_responsables')]
-    public function connexionResponsables(AuthenticationUtils $authentification): Response
+    public function connexionResponsables(Request $request, AuthenticationUtils $authentification): Response
     {
         if ($this->getUser()) {
             return $this->redirectToRoute('a_valider');
         }
 
-        return $this->pageDeConnexion($authentification, 'responsables');
+        return $this->pageDeConnexion($request, $authentification, 'responsables');
     }
 
     #[Route('/deconnexion', name: 'deconnexion')]
@@ -225,11 +227,12 @@ class SecurityController extends AbstractController
         throw new \LogicException('Cette méthode est interceptée par le pare-feu (logout dans security.yaml).');
     }
 
-    private function pageDeConnexion(AuthenticationUtils $authentification, string $espace): Response
+    private function pageDeConnexion(Request $request, AuthenticationUtils $authentification, string $espace): Response
     {
         $erreur = $authentification->getLastAuthenticationError();
         $message = match (true) {
-            $erreur === null => null,
+            $erreur === null => $request->query->has('expiree') ? 'Votre session a expiré après une période d\'inactivité. Reconnectez-vous.' : null,
+            $erreur instanceof TooManyLoginAttemptsAuthenticationException => 'Trop de tentatives de connexion. Pour votre sécurité, réessayez dans 15 minutes.',
             $erreur instanceof CustomUserMessageAccountStatusException => $erreur->getMessageKey(),
             $erreur instanceof InvalidCsrfTokenException => 'Le formulaire a expiré. Recommencez.',
             default => 'E-mail ou mot de passe incorrect.',
@@ -1266,6 +1269,8 @@ Fichier : `templates/demande/formulaire.html.twig`
                     <h3>Signature Manager</h3>
                     <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</span></div>
                     <label for="validateur" class="petit muted">Validateur de la FED</label>
+                    <input type="search" class="input" id="rechercheValidateur" placeholder="Rechercher un remplaçant : nom, fonction, département…" autocomplete="off" aria-label="Rechercher un remplaçant">
+                    <span class="aide" id="resultatRecherche" aria-live="polite"></span>
                     <select class="input" id="validateur" name="validateur">
                         <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
                         <optgroup label="En cas d'absence de mon N+1 : remplaçant">
@@ -1302,7 +1307,7 @@ Fichier : `templates/demande/formulaire.html.twig`
                         <div class="pf-row" data-proforma="{{ i }}">
                             <div>
                                 <label for="pf{{ i }}f">Proforma {{ i + 1 }}{{ i == 0 ? ' *' }}</label>
-                                <input class="input" id="pf{{ i }}f" name="proformas[{{ i }}][fournisseur]" value="{{ pf.fournisseur }}" placeholder="Fournisseur">
+                                <input class="input" id="pf{{ i }}f" list="listeFournisseurs" name="proformas[{{ i }}][fournisseur]" value="{{ pf.fournisseur }}" placeholder="Fournisseur">
                             </div>
                             <div>
                                 <label for="pf{{ i }}r">Réf N°</label>
@@ -1333,6 +1338,10 @@ Fichier : `templates/demande/formulaire.html.twig`
                 <div class="fiche-sign"><h3>Signature</h3><div class="sign-box">Réservée au CFO</div></div>
             </div>
         </div>
+
+        <datalist id="listeFournisseurs">
+            {% for f in repertoire %}<option value="{{ f.nom }}">{{ f.domaine }}</option>{% endfor %}
+        </datalist>
 
         <div class="form-actions actions">
             <a class="btn btn-ghost" href="{{ correction ? path('demande', {id: d.id}) : path('demandes') }}">Annuler</a>
@@ -1461,6 +1470,7 @@ Fichier : `src/Controller/DemandeController.php` (extrait)
             'raf' => $this->responsables()['raf'],
             'cfo' => $this->responsables()['cfo'],
             'remplacants' => $remplacants,
+            'repertoire' => $this->fournisseurs->findActifs(),
             'autresUtilisateurs' => $this->utilisateurs->findSansDroitDeRemplacement($utilisateur),
         ]);
     }
@@ -1518,6 +1528,28 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const validateur = document.getElementById('validateur');
+    const recherche = document.getElementById('rechercheValidateur');
+    const resultat = document.getElementById('resultatRecherche');
+    const groupes = [...validateur.querySelectorAll('optgroup')].map((groupe) => ({ groupe, options: [...groupe.children] }));
+    const sansAccents = (texte) => texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    recherche.addEventListener('input', () => {
+        const mots = sansAccents(recherche.value.trim()).split(/\s+/).filter(Boolean);
+        let trouves = 0;
+        groupes.forEach(({ groupe, options }) => {
+            options.forEach((option) => option.remove());
+            options
+                .filter((option) => option.selected || mots.every((mot) => sansAccents(option.textContent).includes(mot)))
+                .forEach((option) => {
+                    groupe.append(option);
+                    if (!option.disabled) {
+                        trouves++;
+                    }
+                });
+        });
+        resultat.textContent = mots.length ? trouves + ' remplaçant(s) trouvé(s) : ouvrez la liste ci-dessous pour choisir.' : '';
+    });
+
     validateur.addEventListener('change', () => {
         const nom = validateur.selectedOptions[0].dataset.nom;
         document.querySelectorAll('[data-nom-validateur]').forEach((zone) => {
@@ -1938,6 +1970,17 @@ Fichier : `templates/demande/_bon_commande.html.twig`
             <div class="fiche-grid">
                 <div class="fiche-cell"><span>Date</span><b>{{ 'now'|date('d/m/Y') }}</b></div>
                 <div class="fiche-cell"><span>N°</span><b>Attribué automatiquement</b></div>
+                {% if repertoire %}
+                    <div class="fiche-cell full">
+                        <label for="choixRepertoire">Choisir dans le répertoire des fournisseurs</label>
+                        <select class="input" id="choixRepertoire" data-repertoire>
+                            <option value="">— Saisie libre —</option>
+                            {% for f in repertoire %}
+                                <option value="{{ f.nom }}" data-adresse="{{ f.adresse }}" data-telephone="{{ f.telephone }}" data-email="{{ f.email }}">{{ f.nom }}{{ f.domaine ? ' – ' ~ f.domaine }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
                 <div class="fiche-cell full">
                     <label for="fournisseur">Nom fournisseur *</label>
                     <input class="input" id="fournisseur" name="fournisseur" value="{{ retenue ? retenue.fournisseur }}" required>
@@ -2243,6 +2286,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!bon) {
         return;
     }
+
+    const repertoire = bon.querySelector('[data-repertoire]');
+    if (repertoire) {
+        repertoire.addEventListener('change', () => {
+            const choix = repertoire.selectedOptions[0];
+            if (!choix.value) {
+                return;
+            }
+            bon.querySelector('#fournisseur').value = choix.value;
+            ['adresse', 'telephone', 'email'].forEach((champ) => {
+                if (choix.dataset[champ]) {
+                    bon.querySelector('#' + champ).value = choix.dataset[champ];
+                }
+            });
+        });
+    }
     const corps = bon.querySelector('[data-lignes]');
     const caseTotal = bon.querySelector('[data-total]');
     const avertissement = bon.querySelector('[data-avertissement]');
@@ -2381,6 +2440,7 @@ Fichier : `templates/utilisateur/nouveau.html.twig`
         <div class="partie">Options</div>
         <label class="case"><input type="checkbox" name="responsable" {{ saisie.responsable is defined ? 'checked' }}> Chef de département : devient le N+1 de tous les membres du département choisi (remplace le responsable actuel)</label>
         <label class="case"><input type="checkbox" name="facilities" {{ saisie.facilities is defined ? 'checked' }}> Membre de Facilities (effectue les achats et tire la FED finale)</label>
+        <label class="case"><input type="checkbox" name="accesRepertoire" {{ saisie.accesRepertoire is defined ? 'checked' }}> Accès au répertoire des fournisseurs (Communication ; déjà inclus pour Facilities)</label>
         <label class="case"><input type="checkbox" name="compteMenuesDepenses" {{ saisie.compteMenuesDepenses is defined ? 'checked' }}> Ouvrir un compte menues dépenses</label>
 
         <div class="actions">
@@ -2449,6 +2509,7 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
                     ->setRole($champ('role'))
                     ->setDepartement($departement)
                     ->setFacilities(isset($saisie['facilities']))
+                    ->setAccesRepertoire(isset($saisie['accesRepertoire']))
                     ->setMotDePasseProvisoire(true);
                 $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse));
                 if (isset($saisie['compteMenuesDepenses'])) {
@@ -2598,6 +2659,7 @@ Fichier : `templates/utilisateur/modifier.html.twig`
         <div class="partie">Autorisations</div>
         <label class="case"><input type="checkbox" name="actif" {{ u.actif ? 'checked' }}> Compte actif (peut se connecter)</label>
         <label class="case"><input type="checkbox" name="facilities" {{ u.facilities ? 'checked' }}> Membre de Facilities (effectue les achats et tire la FED finale)</label>
+        <label class="case"><input type="checkbox" name="accesRepertoire" {{ u.accesRepertoire ? 'checked' }}> Accès au répertoire des fournisseurs (Communication ; déjà inclus pour Facilities)</label>
         <label class="case">
             <input type="checkbox" name="compteMenuesDepenses" {{ u.compteMenuesDepenses ? 'checked' }}>
             Compte menues dépenses {{ u.numeroCompteMd ? '(n° ' ~ u.numeroCompteMd ~ ')' : '(un numéro sera attribué)' }}
@@ -2672,7 +2734,8 @@ Fichier : `src/Controller/UtilisateurController.php` (extrait)
                     ->setDepartement($departement)
                     ->setN1DuResponsable($resteResponsable ? $n1 : null)
                     ->setActif($request->request->has('actif'))
-                    ->setFacilities($request->request->has('facilities'));
+                    ->setFacilities($request->request->has('facilities'))
+                    ->setAccesRepertoire($request->request->has('accesRepertoire'));
 
                 if ($request->request->has('compteMenuesDepenses') && !$utilisateur->hasCompteMenuesDepenses()) {
                     $utilisateur->ouvrirCompteMenuesDepenses($utilisateur->getNumeroCompteMd() ?? $utilisateurs->prochainNumeroCompteMd());

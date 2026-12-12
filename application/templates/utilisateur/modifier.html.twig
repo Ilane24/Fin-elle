@@ -62,6 +62,7 @@
         <div class="partie">Autorisations</div>
         <label class="case"><input type="checkbox" name="actif" {{ u.actif ? 'checked' }}> Compte actif (peut se connecter)</label>
         <label class="case"><input type="checkbox" name="facilities" {{ u.facilities ? 'checked' }}> Membre de Facilities (effectue les achats et tire la FED finale)</label>
+        <label class="case"><input type="checkbox" name="accesRepertoire" {{ u.accesRepertoire ? 'checked' }}> Accès au répertoire des fournisseurs (Communication ; déjà inclus pour Facilities)</label>
         <label class="case">
             <input type="checkbox" name="compteMenuesDepenses" {{ u.compteMenuesDepenses ? 'checked' }}>
             Compte menues dépenses {{ u.numeroCompteMd ? '(n° ' ~ u.numeroCompteMd ~ ')' : '(un numéro sera attribué)' }}

@@ -18,6 +18,9 @@ La maquette d'origine se trouve dans le dossier `../maquette` et n'est pas modif
 | `docs/09-creation-de-compte-par-liens-expliquee.md` | Changement : un lien d'inscription collaborateurs, un lien secret responsables et administrateurs (validation par l'admin) |
 | `docs/12-remplacant-du-n1-explique.md` | Changement : choisir un remplaçant pour valider la FED quand le N+1 est absent |
 | `docs/13-pdf-fed-fidele-au-word.md` | Changement : le PDF reproduit les formulaires Word (FED 05SUP02V03, fiche de menues dépenses, bon de commande 05SUP03V03) |
+| `docs/14-finalisation-expliquee.md` | Étape finale : sécurité (blocage des essais, déconnexion automatique), pages d'erreur, listes paginées, tests, historique mensuel et export, répertoire des fournisseurs, rappels des 72 h, e-mails |
+| `docs/15-serveur-de-messagerie.md` | **Brancher l'envoi des e-mails** : quoi demander au service informatique, quoi écrire dans `.env.local` |
+| `docs/guide-utilisateur/README.md` | **Guide utilisateur**, rôle par rôle (non technique) |
 | `docs/11-tous-les-formulaires.md` | **Le code de tous les formulaires du site**, où ils sont et comment les modifier |
 | `docs/06-mise-en-production.md` | Installer l'application sur le serveur de l'entreprise (mode production, secrets, Apache, sauvegardes) |
 
@@ -27,6 +30,7 @@ La maquette d'origine se trouve dans le dossier `../maquette` et n'est pas modif
 composer install   # télécharge Symfony et les bibliothèques
 composer base      # recrée la base de zéro, les tables et les données de démonstration
 composer start     # démarre le site sur http://localhost:8000 (Ctrl + C pour l'arrêter)
+composer tests     # (facultatif) lance les 29 tests automatiques sur une base de test séparée
 ```
 
 Deux pages de connexion :

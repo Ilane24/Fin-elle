@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ f.id ? f.nom : 'Nouveau fournisseur' }}{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <h1>{{ f.id ? f.nom : 'Nouveau fournisseur ou prestataire' }}</h1>
+            <p class="muted">Les champs marqués * sont obligatoires.</p>
+        </div>
+        <a href="{{ path('fournisseurs') }}" class="btn btn-ghost">Retour au répertoire</a>
+    </div>
+
+    {% if erreurs.formulaire is defined %}<div class="alert alert-error">{{ erreurs.formulaire }}</div>{% endif %}
+
+    <form method="post" class="card sans-survol formulaire" style="max-width: 760px">
+        <input type="hidden" name="_token" value="{{ csrf_token('fournisseur') }}">
+        <div class="grille-2">
+            <div class="champ">
+                <label for="nom">Nom *</label>
+                <input class="input" id="nom" name="nom" value="{{ f.nom }}" maxlength="150">
+                {% if erreurs.nom is defined %}<span class="erreur">{{ erreurs.nom }}</span>{% endif %}
+            </div>
+            <div class="champ">
+                <label for="type">Type *</label>
+                <select class="input" id="type" name="type">
+                    {% for code, libelle in types %}<option value="{{ code }}" {{ f.type == code ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="champ">
+                <label for="domaine">Domaine d'activité</label>
+                <input class="input" id="domaine" name="domaine" value="{{ f.domaine }}" placeholder="Ex. Fournitures de bureau, Impression, Climatisation">
+            </div>
+            <div class="champ">
+                <label for="contact">Personne à contacter</label>
+                <input class="input" id="contact" name="contact" value="{{ f.contact }}">
+            </div>
+            <div class="champ">
+                <label for="telephone">Téléphone</label>
+                <input class="input" id="telephone" name="telephone" value="{{ f.telephone }}" placeholder="+225 00 00 00 00 00">
+            </div>
+            <div class="champ">
+                <label for="email">E-mail</label>
+                <input class="input" type="email" id="email" name="email" value="{{ f.email }}">
+                {% if erreurs.email is defined %}<span class="erreur">{{ erreurs.email }}</span>{% endif %}
+            </div>
+            <div class="champ pleine-largeur">
+                <label for="adresse">Adresse</label>
+                <input class="input" id="adresse" name="adresse" value="{{ f.adresse }}" placeholder="Ex. ABIDJAN, Zone 4">
+            </div>
+        </div>
+        {% if f.id %}
+            <label class="case"><input type="checkbox" name="actif" {{ f.actif ? 'checked' }}> Actif (proposé dans les formulaires)</label>
+        {% endif %}
+        <div class="actions">
+            <a href="{{ path('fournisseurs') }}" class="btn btn-ghost">Annuler</a>
+            <button class="btn btn-primary">Enregistrer</button>
+        </div>
+    </form>
+{% endblock %}

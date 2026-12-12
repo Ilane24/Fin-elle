@@ -20,6 +20,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!bon) {
         return;
     }
+
+    const repertoire = bon.querySelector('[data-repertoire]');
+    if (repertoire) {
+        repertoire.addEventListener('change', () => {
+            const choix = repertoire.selectedOptions[0];
+            if (!choix.value) {
+                return;
+            }
+            bon.querySelector('#fournisseur').value = choix.value;
+            ['adresse', 'telephone', 'email'].forEach((champ) => {
+                if (choix.dataset[champ]) {
+                    bon.querySelector('#' + champ).value = choix.dataset[champ];
+                }
+            });
+        });
+    }
     const corps = bon.querySelector('[data-lignes]');
     const caseTotal = bon.querySelector('[data-total]');
     const avertissement = bon.querySelector('[data-avertissement]');

@@ -10,10 +10,27 @@
             <p class="muted">{{ description }}</p>
         </div>
         <div class="groupe-boutons">
-            <input type="search" class="input recherche" placeholder="Rechercher une référence, un objet…" data-filtre-tableau="#tableDemandes">
+            {% if pages is defined %}
+                <form method="get" class="groupe-boutons">
+                    <input type="search" class="input recherche" name="q" value="{{ recherche }}" placeholder="Référence, objet, demandeur…" aria-label="Rechercher une demande">
+                    <button class="btn btn-ghost">Rechercher</button>
+                </form>
+            {% else %}
+                <input type="search" class="input recherche" placeholder="Rechercher une référence, un objet…" data-filtre-tableau="#tableDemandes" aria-label="Filtrer la liste">
+            {% endif %}
             <a href="{{ path('demande_nouvelle') }}" class="btn btn-primary">Nouvelle demande</a>
         </div>
     </div>
 
-    {{ m.tableau(demandes, 'Aucune demande pour le moment.') }}
+    {{ m.tableau(demandes, recherche ?? false ? 'Aucune demande ne correspond à « ' ~ recherche ~ ' ».' : 'Aucune demande pour le moment.') }}
+
+    {% if pages is defined and pages > 1 %}
+        <nav class="pagination" aria-label="Pages">
+            <span class="muted">{{ total }} demande(s) · page {{ page }} sur {{ pages }}</span>
+            <div class="groupe-boutons">
+                {% if page > 1 %}<a class="btn btn-ghost btn-petit" href="{{ path(app.current_route, {q: recherche, page: page - 1}) }}">← Précédente</a>{% endif %}
+                {% if page < pages %}<a class="btn btn-ghost btn-petit" href="{{ path(app.current_route, {q: recherche, page: page + 1}) }}">Suivante →</a>{% endif %}
+            </div>
+        </nav>
+    {% endif %}
 {% endblock %}

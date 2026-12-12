@@ -1,0 +1,19 @@
+{% extends 'base_simple.html.twig' %}
+
+{% set titres = {
+    403: ['Accès refusé', "Vous n'avez pas les droits nécessaires pour ouvrir cette page."],
+    404: ['Page introuvable', "Cette page n'existe pas ou n'est plus disponible. Vérifiez l'adresse, ou revenez à l'accueil."],
+    405: ['Action non autorisée', "Cette action ne peut pas être faite de cette façon. Revenez à la page précédente."],
+    429: ['Trop de tentatives', 'Patientez quelques minutes avant de réessayer.'],
+} %}
+{% set titre = titres[status_code][0] ?? 'Une erreur est survenue' %}
+{% set message = titres[status_code][1] ?? "Le service rencontre un problème inattendu. Réessayez dans quelques instants ; si le problème continue, prévenez l'administrateur." %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+    <span class="badge b-neutral">Erreur {{ status_code }}</span>
+    <h1>{{ titre }}</h1>
+    <p class="muted">{{ message }}</p>
+    <a href="{{ path('accueil') }}" class="btn btn-primary btn-large">Retour à l'accueil</a>
+{% endblock %}

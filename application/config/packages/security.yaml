@@ -19,6 +19,9 @@ security:
             lazy: true
             provider: utilisateurs
             user_checker: App\Security\VerificationCompte
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
             form_login:
                 login_path: connexion
                 check_path: connexion

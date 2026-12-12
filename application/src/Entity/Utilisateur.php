@@ -71,6 +71,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     private bool $motDePasseProvisoire = false;
 
     #[ORM\Column(options: ['default' => false])]
+    private bool $accesRepertoire = false;
+
+    #[ORM\Column(options: ['default' => false])]
     private bool $enAttenteValidation = false;
 
     #[ORM\Column(options: ['default' => false])]
@@ -290,6 +293,23 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $this->compteMenuesDepenses = false;
 
         return $this;
+    }
+
+    public function isAccesRepertoire(): bool
+    {
+        return $this->accesRepertoire;
+    }
+
+    public function setAccesRepertoire(bool $acces): static
+    {
+        $this->accesRepertoire = $acces;
+
+        return $this;
+    }
+
+    public function peutGererRepertoire(): bool
+    {
+        return $this->actif && ($this->facilities || $this->accesRepertoire || $this->role === 'ROLE_ADMIN');
     }
 
     public function isMotDePasseProvisoire(): bool

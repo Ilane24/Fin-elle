@@ -13,6 +13,17 @@
             <div class="fiche-grid">
                 <div class="fiche-cell"><span>Date</span><b>{{ 'now'|date('d/m/Y') }}</b></div>
                 <div class="fiche-cell"><span>N°</span><b>Attribué automatiquement</b></div>
+                {% if repertoire %}
+                    <div class="fiche-cell full">
+                        <label for="choixRepertoire">Choisir dans le répertoire des fournisseurs</label>
+                        <select class="input" id="choixRepertoire" data-repertoire>
+                            <option value="">— Saisie libre —</option>
+                            {% for f in repertoire %}
+                                <option value="{{ f.nom }}" data-adresse="{{ f.adresse }}" data-telephone="{{ f.telephone }}" data-email="{{ f.email }}">{{ f.nom }}{{ f.domaine ? ' – ' ~ f.domaine }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
                 <div class="fiche-cell full">
                     <label for="fournisseur">Nom fournisseur *</label>
                     <input class="input" id="fournisseur" name="fournisseur" value="{{ retenue ? retenue.fournisseur }}" required>

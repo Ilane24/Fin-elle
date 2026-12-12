@@ -301,6 +301,12 @@ class Demande
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public ?\DateTimeImmutable $debutAchat = null;
 
+    #[ORM\Column(options: ['default' => false])]
+    public bool $rappelAchatEnvoye = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    public bool $retardAchatSignale = false;
+
     #[ORM\Column(length: 150, nullable: true)]
     public ?string $achatFournisseur = null;
 
@@ -645,12 +651,25 @@ class JournalAudit
 namespace App\Repository;
 
 use App\Entity\Demande;
+use App\Entity\Utilisateur;
+use App\Service\Circuit;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<Demande> */
 class DemandeRepository extends ServiceEntityRepository
 {
+    public const PAR_PAGE = 25;
+
+    private const STATUTS_PAR_ROLE = [
+        'ROLE_RAF' => ['attente_raf', 'md_raf'],
+        'ROLE_CFO' => ['attente_cfo', 'md_dc'],
+        'ROLE_DG' => ['md_dg'],
+        'ROLE_COMPTA' => ['md_compta', 'bc_compta'],
+    ];
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Demande::class);
@@ -677,10 +696,82 @@ class DemandeRepository extends ServiceEntityRepository
         return sprintf('%04d', $nombre + 1);
     }
 
-    /** @return Demande[] */
-    public function findPlusRecentes(): array
+    public function requeteVisibles(Utilisateur $moi, array $filtres = []): QueryBuilder
     {
-        return $this->findBy([], ['creeLe' => 'DESC']);
+        $requete = $this->createQueryBuilder('d')
+            ->innerJoin('d.demandeur', 'dem')->addSelect('dem')
+            ->innerJoin('dem.departement', 'dep')
+            ->orderBy('d.creeLe', 'DESC')->addOrderBy('d.id', 'DESC');
+
+        if (!in_array($moi->getRole(), Circuit::ROLES_QUI_VOIENT_TOUT, true)) {
+            $condition = 'd.demandeur = :moi OR d.n1 = :moi OR d.n1Absent = :moi'
+                .' OR EXISTS (SELECT v.id FROM App\\Entity\\Visa v WHERE v.demande = d AND v.signataire = :moi)';
+            if ($moi->isFacilities()) {
+                $condition .= ' OR d.debutAchat IS NOT NULL';
+            }
+            $requete->andWhere($condition)->setParameter('moi', $moi);
+        }
+
+        if (($filtres['q'] ?? '') !== '') {
+            $requete->andWhere('d.reference LIKE :q OR d.objet LIKE :q OR dem.nom LIKE :q OR dem.prenom LIKE :q')
+                ->setParameter('q', '%'.$filtres['q'].'%');
+        }
+        if (($filtres['statut'] ?? '') !== '') {
+            $requete->andWhere('d.statut = :statut')->setParameter('statut', $filtres['statut']);
+        }
+        if (($filtres['type'] ?? '') !== '') {
+            $requete->andWhere('d.type = :type')->setParameter('type', $filtres['type']);
+        }
+        if (($filtres['departement'] ?? '') !== '') {
+            $requete->andWhere('dep.id = :departement')->setParameter('departement', (int) $filtres['departement']);
+        }
+        if (preg_match('/^\\d{4}-\\d{2}$/', $filtres['mois'] ?? '')) {
+            $debut = new \DateTimeImmutable($filtres['mois'].'-01 00:00:00');
+            $requete->andWhere('d.creeLe >= :debut AND d.creeLe < :fin')
+                ->setParameter('debut', $debut)
+                ->setParameter('fin', $debut->modify('+1 month'));
+        }
+
+        return $requete;
+    }
+
+    public function pageVisibles(Utilisateur $moi, array $filtres, int $page): Paginator
+    {
+        $requete = $this->requeteVisibles($moi, $filtres)
+            ->setFirstResult((max(1, $page) - 1) * self::PAR_PAGE)
+            ->setMaxResults(self::PAR_PAGE);
+
+        return new Paginator($requete, false);
+    }
+
+    public function compter(QueryBuilder $requete): int
+    {
+        return (int) (clone $requete)->select('COUNT(d.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+    }
+
+    public function sommeMontantValide(QueryBuilder $requete): int
+    {
+        return (int) (clone $requete)->select('COALESCE(SUM(d.montantValide), 0)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+    }
+
+    /** @return Demande[] les demandes qui pourraient attendre cette personne (à confirmer avec Circuit::estActeurAttendu) */
+    public function findCandidatesATraiter(Utilisateur $moi): array
+    {
+        $statuts = self::STATUTS_PAR_ROLE[$moi->getRole()] ?? [];
+        if ($moi->isFacilities()) {
+            $statuts = array_merge($statuts, ['md_achat', 'bc_achat']);
+        }
+
+        $requete = $this->createQueryBuilder('d')
+            ->innerJoin('d.demandeur', 'dem')->addSelect('dem')
+            ->where("d.statut = 'attente_n1' AND d.n1 = :moi")
+            ->setParameter('moi', $moi)
+            ->orderBy('d.creeLe', 'DESC');
+        if ($statuts) {
+            $requete->orWhere('d.statut IN (:statuts)')->setParameter('statuts', $statuts);
+        }
+
+        return $requete->getQuery()->getResult();
     }
 
     private function compterCommencantPar(string $champ, string $debut): int
@@ -770,7 +861,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class Circuit
 {
-    private const ROLES_QUI_VOIENT_TOUT = ['ROLE_ADMIN', 'ROLE_RAF', 'ROLE_CFO', 'ROLE_DG', 'ROLE_COMPTA'];
+    public const ROLES_QUI_VOIENT_TOUT = ['ROLE_ADMIN', 'ROLE_RAF', 'ROLE_CFO', 'ROLE_DG', 'ROLE_COMPTA'];
     private const ETAPES_SANS_SAISIE = ['attente_raf', 'attente_cfo', 'md_raf', 'md_dc', 'md_dg'];
 
     public function __construct(
@@ -1192,12 +1283,14 @@ class Notificateur
     public function __construct(
         private EntityManagerInterface $em,
         private UtilisateurRepository $utilisateurs,
+        private Courriel $courriel,
     ) {
     }
 
     public function notifier(Utilisateur $destinataire, Demande $demande, string $message): void
     {
         $this->em->persist(new Notification($destinataire, $demande, $message));
+        $this->courriel->envoyer($destinataire, $message, $demande);
     }
 
     public function notifierRole(string $role, Demande $demande, string $message): void
@@ -1211,6 +1304,7 @@ class Notificateur
     {
         foreach ($this->utilisateurs->findBy(['role' => 'ROLE_ADMIN', 'actif' => true]) as $administrateur) {
             $this->em->persist(new Notification($administrateur, null, $message));
+            $this->courriel->envoyer($administrateur, $message);
         }
     }
 
@@ -1337,7 +1431,7 @@ class MontantEnLettres
     public function convertir(int $montant): string
     {
         if ($montant <= 0) {
-            return '';
+            return 'Zéro franc CFA';
         }
 
         $milliards = intdiv($montant, 1000000000);
@@ -1557,6 +1651,7 @@ namespace App\Controller;
 use App\Entity\Demande;
 use App\Entity\Utilisateur;
 use App\Repository\DemandeRepository;
+use App\Repository\FournisseurRepository;
 use App\Repository\HistoriqueRepository;
 use App\Repository\NotificationRepository;
 use App\Repository\UtilisateurRepository;
@@ -1580,19 +1675,25 @@ class DemandeController extends AbstractController
         private Fichiers $fichiers,
         private Journal $journal,
         private UtilisateurRepository $utilisateurs,
+        private FournisseurRepository $fournisseurs,
     ) {
     }
 
     #[Route('/demandes', name: 'demandes')]
-    public function liste(): Response
+    public function liste(Request $request): Response
     {
-        $utilisateur = $this->utilisateur();
-        $visibles = array_filter($this->demandes->findPlusRecentes(), fn (Demande $d) => $this->circuit->peutVoir($d, $utilisateur));
+        $filtres = ['q' => trim((string) $request->query->get('q', ''))];
+        $page = max(1, $request->query->getInt('page', 1));
+        $resultats = $this->demandes->pageVisibles($this->utilisateur(), $filtres, $page);
 
         return $this->render('demande/liste.html.twig', [
             'titre' => 'Demandes',
-            'description' => 'Toutes les demandes que vous pouvez consulter.',
-            'demandes' => $visibles,
+            'description' => 'Toutes les demandes que vous pouvez consulter, les plus récentes en premier.',
+            'demandes' => $resultats,
+            'recherche' => $filtres['q'],
+            'page' => $page,
+            'pages' => max(1, (int) ceil(count($resultats) / DemandeRepository::PAR_PAGE)),
+            'total' => count($resultats),
         ]);
     }
 
@@ -1600,7 +1701,7 @@ class DemandeController extends AbstractController
     public function aValider(): Response
     {
         $utilisateur = $this->utilisateur();
-        $aTraiter = array_filter($this->demandes->findPlusRecentes(), fn (Demande $d) => $this->circuit->estActeurAttendu($d, $utilisateur));
+        $aTraiter = array_filter($this->demandes->findCandidatesATraiter($utilisateur), fn (Demande $d) => $this->circuit->estActeurAttendu($d, $utilisateur));
 
         return $this->render('demande/liste.html.twig', [
             'titre' => 'À traiter',
@@ -1673,6 +1774,7 @@ class DemandeController extends AbstractController
             'acteur' => $this->circuit->estActeurAttendu($demande, $utilisateur),
             'peutTirerPdf' => $this->circuit->peutTirerPdf($demande, $utilisateur),
             'responsables' => $this->responsables(),
+            'repertoire' => $this->fournisseurs->findActifs(),
         ]);
     }
 
@@ -1834,6 +1936,7 @@ class DemandeController extends AbstractController
             'raf' => $this->responsables()['raf'],
             'cfo' => $this->responsables()['cfo'],
             'remplacants' => $remplacants,
+            'repertoire' => $this->fournisseurs->findActifs(),
             'autresUtilisateurs' => $this->utilisateurs->findSansDroitDeRemplacement($utilisateur),
         ]);
     }
@@ -2162,6 +2265,7 @@ class UtilisateurController extends AbstractController
                     ->setRole($champ('role'))
                     ->setDepartement($departement)
                     ->setFacilities(isset($saisie['facilities']))
+                    ->setAccesRepertoire(isset($saisie['accesRepertoire']))
                     ->setMotDePasseProvisoire(true);
                 $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $motDePasse));
                 if (isset($saisie['compteMenuesDepenses'])) {
@@ -2262,7 +2366,8 @@ class UtilisateurController extends AbstractController
                     ->setDepartement($departement)
                     ->setN1DuResponsable($resteResponsable ? $n1 : null)
                     ->setActif($request->request->has('actif'))
-                    ->setFacilities($request->request->has('facilities'));
+                    ->setFacilities($request->request->has('facilities'))
+                    ->setAccesRepertoire($request->request->has('accesRepertoire'));
 
                 if ($request->request->has('compteMenuesDepenses') && !$utilisateur->hasCompteMenuesDepenses()) {
                     $utilisateur->ouvrirCompteMenuesDepenses($utilisateur->getNumeroCompteMd() ?? $utilisateurs->prochainNumeroCompteMd());
@@ -2429,6 +2534,7 @@ class AdministrationController extends AbstractController
 namespace App\Controller;
 
 use App\Entity\Demande;
+use App\Entity\Utilisateur;
 use App\Repository\DemandeRepository;
 use App\Service\Circuit;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -2440,16 +2546,22 @@ class AccueilController extends AbstractController
     #[Route('/', name: 'accueil')]
     public function index(DemandeRepository $demandes, Circuit $circuit): Response
     {
+        /** @var Utilisateur $moi */
         $moi = $this->getUser();
-        $visibles = array_values(array_filter($demandes->findPlusRecentes(), fn (Demande $d) => $circuit->peutVoir($d, $moi)));
-        $miennes = array_filter($visibles, fn (Demande $d) => $d->demandeur === $moi);
+
+        $enCours = $demandes->createQueryBuilder('d')
+            ->where('d.demandeur = :moi')->andWhere("d.statut NOT IN ('cloturee', 'rejetee')")
+            ->setParameter('moi', $moi);
+        $achats = $demandes->requeteVisibles($moi)->andWhere("d.statut IN ('md_achat', 'bc_achat')");
+        $engagees = $demandes->requeteVisibles($moi)->andWhere("d.statut != 'rejetee'");
+        $aTraiter = array_filter($demandes->findCandidatesATraiter($moi), fn (Demande $d) => $circuit->estActeurAttendu($d, $moi));
 
         return $this->render('accueil/index.html.twig', [
-            'nbEnCours' => count(array_filter($miennes, fn (Demande $d) => !in_array($d->statut, ['cloturee', 'rejetee'], true))),
-            'nbATraiter' => count(array_filter($visibles, fn (Demande $d) => $circuit->estActeurAttendu($d, $moi))),
-            'nbAchats' => count(array_filter($visibles, fn (Demande $d) => in_array($d->statut, ['md_achat', 'bc_achat'], true))),
-            'montantEngage' => array_sum(array_map(fn (Demande $d) => $d->montantValide ?? 0, array_filter($visibles, fn (Demande $d) => $d->statut !== 'rejetee'))),
-            'recentes' => array_slice($visibles, 0, 8),
+            'nbEnCours' => $demandes->compter($enCours),
+            'nbATraiter' => count($aTraiter),
+            'nbAchats' => $demandes->compter($achats),
+            'montantEngage' => $demandes->sommeMontantValide($engagees),
+            'recentes' => $demandes->requeteVisibles($moi)->setMaxResults(8)->getQuery()->getResult(),
         ]);
     }
 }
@@ -2653,16 +2765,18 @@ Une **macro** est une petite fonction Twig réutilisable :
                     <h3>Signature Manager</h3>
                     <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</span></div>
                     <label for="validateur" class="petit muted">Validateur de la FED</label>
+                    <input type="search" class="input" id="rechercheValidateur" placeholder="Rechercher un remplaçant : nom, fonction, département…" autocomplete="off" aria-label="Rechercher un remplaçant">
+                    <span class="aide" id="resultatRecherche" aria-live="polite"></span>
                     <select class="input" id="validateur" name="validateur">
                         <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
-                        <optgroup label="En cas d'absence de mon N+1 : remplaçants possibles">
+                        <optgroup label="En cas d'absence de mon N+1 : remplaçant">
                             {% for r in remplacants %}
                                 <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.estValideeParRemplacant and d.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
                             {% endfor %}
                         </optgroup>
-                        <optgroup label="Autres utilisateurs (sans droit de validation)">
+                        <optgroup label="Non sélectionnable">
                             {% for a in autresUtilisateurs %}
-                                <option disabled>{{ a.nomComplet }} – {{ a.roleLibelle }} ({{ a.departement }}){{ a == moi ? ' (vous)' }}</option>
+                                <option disabled>{{ a.nomComplet }} – {{ a.roleLibelle }} ({{ a.departement }}){{ a == moi ? ' (vous : on ne valide pas sa propre FED)' }}</option>
                             {% endfor %}
                         </optgroup>
                     </select>
@@ -2689,7 +2803,7 @@ Une **macro** est une petite fonction Twig réutilisable :
                         <div class="pf-row" data-proforma="{{ i }}">
                             <div>
                                 <label for="pf{{ i }}f">Proforma {{ i + 1 }}{{ i == 0 ? ' *' }}</label>
-                                <input class="input" id="pf{{ i }}f" name="proformas[{{ i }}][fournisseur]" value="{{ pf.fournisseur }}" placeholder="Fournisseur">
+                                <input class="input" id="pf{{ i }}f" list="listeFournisseurs" name="proformas[{{ i }}][fournisseur]" value="{{ pf.fournisseur }}" placeholder="Fournisseur">
                             </div>
                             <div>
                                 <label for="pf{{ i }}r">Réf N°</label>
@@ -2720,6 +2834,10 @@ Une **macro** est une petite fonction Twig réutilisable :
                 <div class="fiche-sign"><h3>Signature</h3><div class="sign-box">Réservée au CFO</div></div>
             </div>
         </div>
+
+        <datalist id="listeFournisseurs">
+            {% for f in repertoire %}<option value="{{ f.nom }}">{{ f.domaine }}</option>{% endfor %}
+        </datalist>
 
         <div class="form-actions actions">
             <a class="btn btn-ghost" href="{{ correction ? path('demande', {id: d.id}) : path('demandes') }}">Annuler</a>
@@ -3220,6 +3338,17 @@ Fidèle à la fiche « Version 01 » : identification, tableau « Validation de 
             <div class="fiche-grid">
                 <div class="fiche-cell"><span>Date</span><b>{{ 'now'|date('d/m/Y') }}</b></div>
                 <div class="fiche-cell"><span>N°</span><b>Attribué automatiquement</b></div>
+                {% if repertoire %}
+                    <div class="fiche-cell full">
+                        <label for="choixRepertoire">Choisir dans le répertoire des fournisseurs</label>
+                        <select class="input" id="choixRepertoire" data-repertoire>
+                            <option value="">— Saisie libre —</option>
+                            {% for f in repertoire %}
+                                <option value="{{ f.nom }}" data-adresse="{{ f.adresse }}" data-telephone="{{ f.telephone }}" data-email="{{ f.email }}">{{ f.nom }}{{ f.domaine ? ' – ' ~ f.domaine }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
                 <div class="fiche-cell full">
                     <label for="fournisseur">Nom fournisseur *</label>
                     <input class="input" id="fournisseur" name="fournisseur" value="{{ retenue ? retenue.fournisseur }}" required>
@@ -3365,52 +3494,42 @@ La barre de progression : `(maintenant − début) ÷ 72 h`, en pourcentage. Ble
 <meta charset="UTF-8">
 <style>
     @page { margin: 28px 34px; }
-    body { font-family: "DejaVu Sans", sans-serif; font-size: 10px; color: #000; }
+    body { font-family: "DejaVu Serif", serif; font-size: 10.5px; color: #000; }
     .filigrane-logo { position: fixed; top: 330px; left: 60px; width: 600px; opacity: .06; }
-    .filigrane-travail { position: fixed; top: 45%; left: 0; right: 0; text-align: center; font-size: 46px; color: #DC092F; opacity: .12; transform: rotate(-30deg); }
+    .filigrane-travail { position: fixed; top: 45%; left: 0; right: 0; text-align: center; font-family: "DejaVu Sans", sans-serif; font-size: 46px; color: #DC092F; opacity: .12; transform: rotate(-30deg); }
+    .saut { page-break-before: always; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { padding: 0; }
 
-    /* Fiche d'engagement de dépenses : reproduction du formulaire Word 05SUP02V03 */
-    .w { font-family: "DejaVu Serif", serif; font-size: 10.5px; }
-    .w-entete { width: 100%; border-collapse: collapse; }
-    .w-entete td { padding: 0 0 4px; vertical-align: bottom; border: 0; }
+    /* Mise en page commune des formulaires Word (FED 05SUP02V03, fiche Version 01, BC 05SUP03V03) */
+    .w-entete td { padding: 0 0 4px; vertical-align: bottom; }
     .w-code { width: 22%; font-weight: bold; font-style: italic; font-size: 12px; }
     .w-titre { text-align: center; font-weight: bold; font-size: 16px; }
     .w-rouge { height: 5px; background: #DC092F; margin-bottom: 14px; }
     .w-section { border-top: 4px double #000; border-bottom: 2px solid #000; text-align: center; font-weight: bold; font-size: 11.5px; padding: 4px 0; margin: 10px 0 0; }
-    .w-cadre { width: 100%; border-collapse: collapse; border: 1px solid #000; border-top: 0; }
+    .w-section i { font-weight: normal; }
+    .w-cadre { border: 1px solid #000; border-top: 0; }
     .w-cadre td { padding: 5px 7px; border-bottom: 1px dashed #000; vertical-align: top; }
     .w-cadre tr:last-child td { border-bottom: 0; }
     .w-cadre td.sep { border-left: 1px dashed #000; }
-    .w-sig { width: 100%; border-collapse: collapse; border: 2px solid #000; margin-top: 0; }
+    .w-cadre.ouvert { border-bottom: 0; }
+    .w-cadre.ouvert tr:last-child td { border-bottom: 1px dashed #000; }
+    .w-sig { border: 2px solid #000; }
     .w-sig th { font-weight: bold; text-align: center; padding: 5px; font-size: 11px; }
     .w-sig th + th, .w-sig td + td { border-left: 2px solid #000; }
     .w-sig td { height: 66px; text-align: center; vertical-align: middle; padding: 4px; }
     .w-sig img { max-height: 48px; max-width: 200px; }
     .w-sig-bloc { border: 2px solid #000; border-bottom-width: 3px; margin-top: 18px; padding: 5px 7px 4px; min-height: 60px; }
     .w-sig-bloc img { max-height: 50px; max-width: 220px; }
-    .w-meta { font-size: 8px; color: #444; }
+    .w-grille { border: 1px solid #000; margin-top: 8px; }
+    .w-grille th, .w-grille td { border: 1px solid #000; padding: 5px 6px; vertical-align: middle; }
+    .w-grille th { font-weight: bold; text-align: center; }
+    .w-grille img { max-height: 32px; max-width: 150px; }
+    .w-num { text-align: right; }
+    .w-total td { font-weight: bold; }
+    .w-note { color: #C00000; font-style: italic; font-weight: bold; font-size: 9.5px; margin: 8px 0; }
+    .w-meta { font-family: "DejaVu Sans", sans-serif; font-size: 8px; color: #444; }
     .w-case { font-family: "DejaVu Sans", sans-serif; }
-
-    /* Fiche de menues dépenses et bon de commande */
-    h1 { font-size: 13px; text-align: center; text-transform: uppercase; margin: 0; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-    td, th { border: 1px solid #9AA0A6; padding: 5px 6px; vertical-align: top; text-align: left; }
-    th { background: #ECEEF1; font-size: 9px; text-transform: uppercase; }
-    .entete td { border: 0; border-bottom: 2px solid #DC092F; padding-bottom: 8px; }
-    .code { font-style: italic; font-weight: bold; color: #646363; }
-    .section { background: #ECEEF1; text-align: center; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
-    .etiquette { color: #646363; font-size: 8.5px; display: block; }
-    .signature { height: 70px; text-align: center; vertical-align: middle; }
-    .signature img { max-height: 55px; max-width: 200px; }
-    .meta { font-size: 8px; color: #646363; text-align: center; }
-    .num { text-align: right; }
-    .note { color: #A8201A; font-style: italic; font-weight: bold; font-size: 9px; }
-    .saut { page-break-before: always; }
-    .w-cadre, .w-sig { margin-bottom: 0; }
-    .w-cadre td, .w-sig td, .w-sig th { border-top: 0; border-right: 0; }
-    .w-cadre td { border-left: 0; }
-    .w-sig th { background: none; text-transform: none; border-left: 0; border-bottom: 0; }
-    .w-sig td { border-bottom: 0; border-left: 0; }
 </style>
 </head>
 <body>
@@ -3418,25 +3537,28 @@ La barre de progression : `(maintenant − début) ÷ 72 h`, en pourcentage. Ble
     {% if visa %}
         {% set image = image_signature(visa.signataire) %}
         {% if image %}<img src="{{ image }}" alt="">{% endif %}
-        <div class="meta">{{ visa.signataire.nomComplet }} · {{ visa.signeLe|date('d/m/Y H:i') }}</div>
+        <div class="w-meta">{{ visa.signataire.nomComplet }} · {{ visa.signeLe|date('d/m/Y H:i') }}</div>
     {% else %}
-        <span class="meta">{{ attente }}</span>
+        <span class="w-meta">{{ attente }}</span>
     {% endif %}
+{% endmacro %}
+{% macro entete(code, titre) %}
+    <table class="w-entete">
+        <tr>
+            <td class="w-code">{{ code }}</td>
+            <td class="w-titre">{{ titre }}</td>
+            <td style="width:22%"></td>
+        </tr>
+    </table>
+    <div class="w-rouge"></div>
 {% endmacro %}
 {% import _self as m %}
 
 <img class="filigrane-logo" src="{{ logo }}" alt="">
 {% if not d.estFinale %}<div class="filigrane-travail">DOCUMENT DE TRAVAIL</div>{% endif %}
 
-<div class="w">
-    <table class="w-entete">
-        <tr>
-            <td class="w-code">05SUP02V03</td>
-            <td class="w-titre">FICHE D’ENGAGEMENT DE DEPENSES</td>
-            <td style="width:22%"></td>
-        </tr>
-    </table>
-    <div class="w-rouge"></div>
+<div>
+    {{ m.entete('05SUP02V03', 'FICHE D’ENGAGEMENT DE DEPENSES') }}
 
     <div class="w-section">DEMANDEUR</div>
     <table class="w-cadre">
@@ -3514,76 +3636,127 @@ La barre de progression : `(maintenant − début) ÷ 72 h`, en pourcentage. Ble
 
 {% if d.estMenue and visas.md_raf is defined %}
     <div class="saut"></div>
-    <table class="entete">
+    {{ m.entete('Version 01', 'FICHE DE MENUES DEPENSES') }}
+    <table class="w-cadre" style="border-top:1px solid #000">
+        <tr><td>Référence de la demande N° <i>(à renseigner par la Comptabilité, numéro d'ordre suivant la chronologie des dépenses)</i> : {{ d.comptaNumero }}</td></tr>
+    </table>
+
+    <div class="w-section">1. IDENTIFICATION DE LA DEMANDE <i>(à renseigner par le demandeur)</i></div>
+    <table class="w-cadre">
         <tr>
-            <td style="width:30%"><img src="{{ logo }}" style="height:34px" alt="Fin'Elle"></td>
-            <td><h1>Fiche de menues dépenses</h1></td>
-            <td style="width:30%; text-align:right"><span class="code">Version 01</span><br>Réf. comptable N° {{ d.comptaNumero ?: '—' }}</td>
+            <td style="width:50%">Service : {{ d.demandeur.departement }}</td>
+            <td class="sep">Date : {{ d.creeLe|date('d/m/Y') }}</td>
+        </tr>
+        <tr>
+            <td>Auteur : {{ d.demandeur.nomComplet }}</td>
+            <td class="sep">Numéro de compte de dépenses : {{ d.numeroCompteMd }}</td>
+        </tr>
+        <tr>
+            <td>Montant : {{ d.montant|number_format(0, ',', ' ') }} FCFA</td>
+            <td class="sep">Objet : {{ d.objet }}</td>
         </tr>
     </table>
-    <table>
-        <tr><td colspan="2" class="section">1. Identification de la demande</td></tr>
-        <tr><td><span class="etiquette">Département</span>{{ d.demandeur.departement }}</td><td><span class="etiquette">Date</span>{{ d.creeLe|date('d/m/Y') }}</td></tr>
-        <tr><td><span class="etiquette">Auteur</span>{{ d.demandeur.nomComplet }}</td><td><span class="etiquette">Numéro de compte de dépenses</span>{{ d.numeroCompteMd ?: '—' }}</td></tr>
-        <tr><td><span class="etiquette">Montant</span>{{ d.montant|fcfa }}</td><td><span class="etiquette">Objet</span>{{ d.objet }}</td></tr>
-    </table>
-    <table>
-        <tr><td colspan="4" class="section">2. Validation de la hiérarchie</td></tr>
-        <tr><th></th><th>Nom et Prénoms</th><th>Date</th><th>Signature</th></tr>
+    <div class="w-sig-bloc">
+        Signature du demandeur :
+        <div style="text-align:center">{{ m.signature(visas.demandeur ?? null, '') }}</div>
+    </div>
+
+    <div class="w-section" style="margin-top:18px">2. VALIDATION DE LA HIERARCHIE</div>
+    <table class="w-grille">
+        <tr><th style="width:32%"></th><th style="width:26%">Nom et Prénoms</th><th style="width:16%">Date</th><th>Signature</th></tr>
         {% for ligne in [['md_raf', 'Responsable Achats et Moyens Généraux'], ['md_dc', 'Direction Centrale'], ['md_dg', 'Direction Générale']] %}
             {% set visa = visas[ligne[0]] ?? null %}
             <tr>
-                <td>{{ ligne[1] }}</td>
-                <td>{{ visa ? visa.signataire.nomComplet|upper : '—' }}</td>
-                <td>{{ visa ? visa.signeLe|date('d/m/Y H:i') }}</td>
-                <td class="signature">{% if visa %}{{ m.signature(visa, '') }}{% elseif ligne[0] == 'md_dg' and not d.exigeSignatureDg %}<span class="meta">Non requise (&lt; 150 001 FCFA)</span>{% endif %}</td>
+                <td><b>{{ ligne[1] }}</b></td>
+                <td>{{ visa ? visa.signataire.nomComplet|upper }}</td>
+                <td>{{ visa ? visa.signeLe|date('d/m/Y') }}</td>
+                <td style="height:40px; text-align:center">
+                    {% if visa %}
+                        {% set image = image_signature(visa.signataire) %}
+                        {% if image %}<img src="{{ image }}" alt="">{% endif %}
+                    {% elseif ligne[0] == 'md_dg' and not d.exigeSignatureDg %}
+                        <span class="w-meta">Non requise (&lt; 150 001 FCFA)</span>
+                    {% endif %}
+                </td>
             </tr>
         {% endfor %}
     </table>
-    <p class="note">La copie de cette fiche doit être jointe au bordereau de retrait et archivée à la caisse.</p>
-    <table>
-        <tr><td colspan="2" class="section">3. Évolution budgétaire</td></tr>
-        <tr><td><span class="etiquette">Budget prévisionnel mensuel</span>{{ d.budgetPrevisionnel|fcfa }}</td><td><span class="etiquette">Réalisation mensuelle</span>{{ d.realisationMensuelle|fcfa }}</td></tr>
-        <tr><td colspan="2" class="section">4. Justificatif(s) de la dépense</td></tr>
-        <tr><td><span class="etiquette">Imputation budgétaire</span>{{ d.imputation ?: '—' }}</td><td><span class="etiquette">Désignation / Libellé</span>{{ d.designation ?: '—' }}</td></tr>
-        <tr><th colspan="2" style="text-align:center">Visa Comptabilité</th></tr>
-        <tr><td colspan="2" class="signature">{{ m.signature(visas.compta ?? null, '—') }}</td></tr>
+    <p class="w-note">La copie de cette fiche doit être jointe au bordereau de retrait et archivée à la caisse.</p>
+
+    <div class="w-section">3. EVOLUTION BUDGETAIRE</div>
+    <table class="w-cadre">
+        <tr>
+            <td style="width:50%">Budget prévisionnel mensuel : {{ d.budgetPrevisionnel is not null ? d.budgetPrevisionnel|number_format(0, ',', ' ') ~ ' FCFA' }}</td>
+            <td class="sep">Réalisation mensuelle : {{ d.realisationMensuelle is not null ? d.realisationMensuelle|number_format(0, ',', ' ') ~ ' FCFA' }}</td>
+        </tr>
     </table>
-    <p class="note">Après décaissement des fonds, la fiche et les justificatifs de la dépense (factures, reçus) devront être transmis au service Comptabilité.</p>
+
+    <div class="w-section" style="margin-top:18px">4. JUSTIFICATIF(S) DE LA DEPENSE</div>
+    <table class="w-cadre">
+        <tr>
+            <td style="width:50%">Imputation budgétaire : {{ d.imputation }}</td>
+            <td class="sep">Désignation du type d'opération / Libellé : {{ d.designation }}</td>
+        </tr>
+        <tr>
+            <td colspan="2">Pièce(s) justificative(s) : {{ ([d.achatFacture]|merge(d.piecesJustificatives)|filter(p => p))|length }} pièce(s) jointe(s)</td>
+        </tr>
+    </table>
+    <div class="w-sig-bloc">
+        Visa Comptabilité :
+        <div style="text-align:center">{{ m.signature(visas.compta ?? null, '') }}</div>
+    </div>
+    <p class="w-note">Après décaissement des fonds, la fiche et les justificatifs de la dépense (factures, reçus) devront être transmis au service Comptabilité.</p>
 {% endif %}
 
 {% if d.bcNumero %}
     <div class="saut"></div>
-    <table class="entete">
+    {{ m.entete('05SUP03V03', 'BON DE COMMANDE') }}
+    <table class="w-cadre ouvert" style="border-top:1px solid #000">
         <tr>
-            <td style="width:30%"><img src="{{ logo }}" style="height:34px" alt="Fin'Elle"></td>
-            <td><h1>Bon de commande</h1></td>
-            <td style="width:30%; text-align:right"><span class="code">05SUP03V03</span><br>N° {{ d.bcNumero }}</td>
+            <td style="width:50%">Date : {{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</td>
+            <td class="sep">N° : {{ d.bcNumero }}</td>
         </tr>
     </table>
-    <table>
-        <tr><td><span class="etiquette">Date</span>{{ visas.bc is defined ? visas.bc.signeLe|date('d/m/Y') }}</td><td><span class="etiquette">N°</span>{{ d.bcNumero }}</td></tr>
-        <tr><td colspan="2"><span class="etiquette">Nom fournisseur</span>{{ d.bcFournisseur }}</td></tr>
-        <tr><td colspan="2"><span class="etiquette">Adresse</span>{{ d.bcAdresse ?: '—' }}</td></tr>
-        <tr><td colspan="2"><span class="etiquette">Référence</span>{{ d.bcReference ?: '—' }}</td></tr>
-        <tr><td><span class="etiquette">Téléphone</span>{{ d.bcTelephone ?: '—' }}</td><td><span class="etiquette">Email</span>{{ d.bcEmail ?: '—' }}</td></tr>
+    <table class="w-cadre ouvert">
+        <tr><td>Nom fournisseur : {{ d.bcFournisseur }}</td></tr>
+        <tr><td>Adresse : {{ d.bcAdresse }}</td></tr>
+        <tr><td>Référence : {{ d.bcReference }}</td></tr>
     </table>
-    <table>
-        <tr><th>N°</th><th>Désignation</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Montant</th></tr>
-        {% for l in d.bcLignes %}
-            <tr><td>{{ loop.index }}</td><td>{{ l.designation }}</td><td class="num">{{ l.quantite }}</td><td class="num">{{ l.prixUnitaire|fcfa }}</td><td class="num">{{ (l.quantite * l.prixUnitaire)|fcfa }}</td></tr>
-        {% endfor %}
-        <tr><th colspan="4">Montant à payer</th><th class="num">{{ d.bcTotal|fcfa }}</th></tr>
+    <table class="w-cadre">
+        <tr>
+            <td style="width:50%">Téléphone : {{ d.bcTelephone }}</td>
+            <td class="sep">Email : {{ d.bcEmail }}</td>
+        </tr>
     </table>
-    <p><span class="etiquette">Montant HT en lettres</span>{{ d.bcTotal|en_lettres }}</p>
-    <p><b>Conditions</b><br>– Paiement de {{ d.bcConditions }} 100 %<br>– Mode de paiement : par chèque (APSFD-CI)</p>
-    <p class="note">(*) Dépôt de la facture en 3 exemplaires (1 originale + 2 copies) + BL + BC signé par le fournisseur lui-même.</p>
-    <table>
-        <tr><th style="text-align:center">RAMG</th><th style="text-align:center">CFO</th><th style="text-align:center">Fournisseur</th></tr>
-        <tr><td class="signature"></td><td class="signature"></td><td class="signature"></td></tr>
-    </table>
-{% endif %}
 
+    <table class="w-grille" style="margin-top:14px">
+        <tr><th style="width:8%">N°</th><th>Désignation</th><th style="width:12%">Quantité</th><th style="width:18%">Prix unitaire</th><th style="width:18%">Montant</th></tr>
+        {% for l in d.bcLignes %}
+            <tr>
+                <td style="text-align:center">{{ loop.index }}</td>
+                <td>{{ l.designation }}</td>
+                <td class="w-num">{{ l.quantite }}</td>
+                <td class="w-num">{{ l.prixUnitaire|number_format(0, ',', ' ') }}</td>
+                <td class="w-num">{{ (l.quantite * l.prixUnitaire)|number_format(0, ',', ' ') }}</td>
+            </tr>
+        {% endfor %}
+        <tr class="w-total"><td colspan="4" style="text-align:center">MONTANT A PAYER</td><td class="w-num">{{ d.bcTotal|number_format(0, ',', ' ') }} FCFA</td></tr>
+    </table>
+
+    <table class="w-cadre" style="border-top:1px solid #000; margin-top:10px">
+        <tr><td>Montant HT en lettres : {{ d.bcTotal|en_lettres }}</td></tr>
+        <tr><td>Conditions :<br>– Paiement de {{ d.bcConditions }} 100 %<br>– Mode de paiement : par chèque (APSFD-CI)</td></tr>
+    </table>
+    <p class="w-note">(*) Dépôt de la facture en 3 exemplaires (1 originale + 2 copies) + BL + BC signé par le fournisseur lui-même.</p>
+
+    <table class="w-sig" style="margin-top:10px">
+        <tr><th style="width:33%">RAMG</th><th style="width:34%">CFO</th><th>Fournisseur</th></tr>
+        <tr><td></td><td></td><td></td></tr>
+    </table>
+    {% if visas.bc is defined %}
+        <p class="w-meta">Délivré à Facilities le {{ visas.bc.signeLe|date('d/m/Y à H:i') }} par {{ visas.bc.signataire.nomComplet }} (Comptabilité) · signé électroniquement.</p>
+    {% endif %}
+{% endif %}
 </body>
 </html>
 ```
@@ -3649,6 +3822,28 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const validateur = document.getElementById('validateur');
+    const recherche = document.getElementById('rechercheValidateur');
+    const resultat = document.getElementById('resultatRecherche');
+    const groupes = [...validateur.querySelectorAll('optgroup')].map((groupe) => ({ groupe, options: [...groupe.children] }));
+    const sansAccents = (texte) => texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    recherche.addEventListener('input', () => {
+        const mots = sansAccents(recherche.value.trim()).split(/\s+/).filter(Boolean);
+        let trouves = 0;
+        groupes.forEach(({ groupe, options }) => {
+            options.forEach((option) => option.remove());
+            options
+                .filter((option) => option.selected || mots.every((mot) => sansAccents(option.textContent).includes(mot)))
+                .forEach((option) => {
+                    groupe.append(option);
+                    if (!option.disabled) {
+                        trouves++;
+                    }
+                });
+        });
+        resultat.textContent = mots.length ? trouves + ' remplaçant(s) trouvé(s) : ouvrez la liste ci-dessous pour choisir.' : '';
+    });
+
     validateur.addEventListener('change', () => {
         const nom = validateur.selectedOptions[0].dataset.nom;
         document.querySelectorAll('[data-nom-validateur]').forEach((zone) => {
@@ -3693,6 +3888,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const bon = document.querySelector('[data-bon-commande]');
     if (!bon) {
         return;
+    }
+
+    const repertoire = bon.querySelector('[data-repertoire]');
+    if (repertoire) {
+        repertoire.addEventListener('change', () => {
+            const choix = repertoire.selectedOptions[0];
+            if (!choix.value) {
+                return;
+            }
+            bon.querySelector('#fournisseur').value = choix.value;
+            ['adresse', 'telephone', 'email'].forEach((champ) => {
+                if (choix.dataset[champ]) {
+                    bon.querySelector('#' + champ).value = choix.dataset[champ];
+                }
+            });
+        });
     }
     const corps = bon.querySelector('[data-lignes]');
     const caseTotal = bon.querySelector('[data-total]');

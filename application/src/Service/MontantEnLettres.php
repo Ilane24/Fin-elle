@@ -11,7 +11,7 @@ class MontantEnLettres
     public function convertir(int $montant): string
     {
         if ($montant <= 0) {
-            return '';
+            return 'Zéro franc CFA';
         }
 
         $milliards = intdiv($montant, 1000000000);

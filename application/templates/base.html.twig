@@ -23,6 +23,10 @@
             {% if app.user.facilities %}
                 <a href="{{ path('achats') }}" class="nav-item {{ route == 'achats' ? 'active' }}">Achats à traiter</a>
             {% endif %}
+            <a href="{{ path('historique') }}" class="nav-item {{ route == 'historique' ? 'active' }}">Historique mensuel</a>
+            {% if app.user.peutGererRepertoire %}
+                <a href="{{ path('fournisseurs') }}" class="nav-item {{ route starts with 'fournisseur' ? 'active' }}">Fournisseurs</a>
+            {% endif %}
             <span class="nav-label">Mon compte</span>
             <a href="{{ path('notifications') }}" class="nav-item {{ route == 'notifications' ? 'active' }}">Notifications</a>
             <a href="{{ path('signature') }}" class="nav-item {{ route == 'signature' ? 'active' }}">Ma signature</a>

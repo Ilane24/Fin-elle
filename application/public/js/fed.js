@@ -47,6 +47,28 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const validateur = document.getElementById('validateur');
+    const recherche = document.getElementById('rechercheValidateur');
+    const resultat = document.getElementById('resultatRecherche');
+    const groupes = [...validateur.querySelectorAll('optgroup')].map((groupe) => ({ groupe, options: [...groupe.children] }));
+    const sansAccents = (texte) => texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    recherche.addEventListener('input', () => {
+        const mots = sansAccents(recherche.value.trim()).split(/\s+/).filter(Boolean);
+        let trouves = 0;
+        groupes.forEach(({ groupe, options }) => {
+            options.forEach((option) => option.remove());
+            options
+                .filter((option) => option.selected || mots.every((mot) => sansAccents(option.textContent).includes(mot)))
+                .forEach((option) => {
+                    groupe.append(option);
+                    if (!option.disabled) {
+                        trouves++;
+                    }
+                });
+        });
+        resultat.textContent = mots.length ? trouves + ' remplaçant(s) trouvé(s) : ouvrez la liste ci-dessous pour choisir.' : '';
+    });
+
     validateur.addEventListener('change', () => {
         const nom = validateur.selectedOptions[0].dataset.nom;
         document.querySelectorAll('[data-nom-validateur]').forEach((zone) => {

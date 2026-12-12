@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Demande;
 use App\Entity\Utilisateur;
 use App\Repository\DemandeRepository;
+use App\Repository\FournisseurRepository;
 use App\Repository\HistoriqueRepository;
 use App\Repository\NotificationRepository;
 use App\Repository\UtilisateurRepository;
@@ -28,19 +29,25 @@ class DemandeController extends AbstractController
         private Fichiers $fichiers,
         private Journal $journal,
         private UtilisateurRepository $utilisateurs,
+        private FournisseurRepository $fournisseurs,
     ) {
     }
 
     #[Route('/demandes', name: 'demandes')]
-    public function liste(): Response
+    public function liste(Request $request): Response
     {
-        $utilisateur = $this->utilisateur();
-        $visibles = array_filter($this->demandes->findPlusRecentes(), fn (Demande $d) => $this->circuit->peutVoir($d, $utilisateur));
+        $filtres = ['q' => trim((string) $request->query->get('q', ''))];
+        $page = max(1, $request->query->getInt('page', 1));
+        $resultats = $this->demandes->pageVisibles($this->utilisateur(), $filtres, $page);
 
         return $this->render('demande/liste.html.twig', [
             'titre' => 'Demandes',
-            'description' => 'Toutes les demandes que vous pouvez consulter.',
-            'demandes' => $visibles,
+            'description' => 'Toutes les demandes que vous pouvez consulter, les plus récentes en premier.',
+            'demandes' => $resultats,
+            'recherche' => $filtres['q'],
+            'page' => $page,
+            'pages' => max(1, (int) ceil(count($resultats) / DemandeRepository::PAR_PAGE)),
+            'total' => count($resultats),
         ]);
     }
 
@@ -48,7 +55,7 @@ class DemandeController extends AbstractController
     public function aValider(): Response
     {
         $utilisateur = $this->utilisateur();
-        $aTraiter = array_filter($this->demandes->findPlusRecentes(), fn (Demande $d) => $this->circuit->estActeurAttendu($d, $utilisateur));
+        $aTraiter = array_filter($this->demandes->findCandidatesATraiter($utilisateur), fn (Demande $d) => $this->circuit->estActeurAttendu($d, $utilisateur));
 
         return $this->render('demande/liste.html.twig', [
             'titre' => 'À traiter',
@@ -121,6 +128,7 @@ class DemandeController extends AbstractController
             'acteur' => $this->circuit->estActeurAttendu($demande, $utilisateur),
             'peutTirerPdf' => $this->circuit->peutTirerPdf($demande, $utilisateur),
             'responsables' => $this->responsables(),
+            'repertoire' => $this->fournisseurs->findActifs(),
         ]);
     }
 
@@ -282,6 +290,7 @@ class DemandeController extends AbstractController
             'raf' => $this->responsables()['raf'],
             'cfo' => $this->responsables()['cfo'],
             'remplacants' => $remplacants,
+            'repertoire' => $this->fournisseurs->findActifs(),
             'autresUtilisateurs' => $this->utilisateurs->findSansDroitDeRemplacement($utilisateur),
         ]);
     }

@@ -135,6 +135,8 @@ La seconde requête donne les comptes actifs qui ne sont **pas** dans la premiè
                     <h3>Signature Manager</h3>
                     <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</span></div>
                     <label for="validateur" class="petit muted">Validateur de la FED</label>
+                    <input type="search" class="input" id="rechercheValidateur" placeholder="Rechercher un remplaçant : nom, fonction, département…" autocomplete="off" aria-label="Rechercher un remplaçant">
+                    <span class="aide" id="resultatRecherche" aria-live="polite"></span>
                     <select class="input" id="validateur" name="validateur">
                         <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
                         <optgroup label="En cas d'absence de mon N+1 : remplaçant">
@@ -162,11 +164,24 @@ La seconde requête donne les comptes actifs qui ne sont **pas** dans la premiè
 
 ```javascript
     const validateur = document.getElementById('validateur');
-    validateur.addEventListener('change', () => {
-        const nom = validateur.selectedOptions[0].dataset.nom;
-        document.querySelectorAll('[data-nom-validateur]').forEach((zone) => {
-            zone.textContent = nom;
-        });
+    const recherche = document.getElementById('rechercheValidateur');
+    const resultat = document.getElementById('resultatRecherche');
+    const groupes = [...validateur.querySelectorAll('optgroup')].map((groupe) => ({ groupe, options: [...groupe.children] }));
+    const sansAccents = (texte) => texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    recherche.addEventListener('input', () => {
+        const mots = sansAccents(recherche.value.trim()).split(/\s+/).filter(Boolean);
+        let trouves = 0;
+        groupes.forEach(({ groupe, options }) => {
+            options.forEach((option) => option.remove());
+            options
+                .filter((option) => option.selected || mots.every((mot) => sansAccents(option.textContent).includes(mot)))
+                .forEach((option) => {
+                    groupe.append(option);
+                    if (!option.disabled) {
+                        trouves++;
+                    }
+                });
 ```
 
 

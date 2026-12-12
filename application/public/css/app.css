@@ -301,3 +301,6 @@ td.num, th.num { text-align: right; }
 .liens-inscription { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .liens-inscription > div { display: grid; gap: 6px; align-content: start; }
 .liens-inscription .input { flex: 1; font-size: 13px; }
+.pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.filtres { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 12px; align-items: end; }
+.filtres .input { height: 42px; min-width: 0; }

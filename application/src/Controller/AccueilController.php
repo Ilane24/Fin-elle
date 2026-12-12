@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Demande;
+use App\Entity\Utilisateur;
 use App\Repository\DemandeRepository;
 use App\Service\Circuit;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -14,16 +15,22 @@ class AccueilController extends AbstractController
     #[Route('/', name: 'accueil')]
     public function index(DemandeRepository $demandes, Circuit $circuit): Response
     {
+        /** @var Utilisateur $moi */
         $moi = $this->getUser();
-        $visibles = array_values(array_filter($demandes->findPlusRecentes(), fn (Demande $d) => $circuit->peutVoir($d, $moi)));
-        $miennes = array_filter($visibles, fn (Demande $d) => $d->demandeur === $moi);
+
+        $enCours = $demandes->createQueryBuilder('d')
+            ->where('d.demandeur = :moi')->andWhere("d.statut NOT IN ('cloturee', 'rejetee')")
+            ->setParameter('moi', $moi);
+        $achats = $demandes->requeteVisibles($moi)->andWhere("d.statut IN ('md_achat', 'bc_achat')");
+        $engagees = $demandes->requeteVisibles($moi)->andWhere("d.statut != 'rejetee'");
+        $aTraiter = array_filter($demandes->findCandidatesATraiter($moi), fn (Demande $d) => $circuit->estActeurAttendu($d, $moi));
 
         return $this->render('accueil/index.html.twig', [
-            'nbEnCours' => count(array_filter($miennes, fn (Demande $d) => !in_array($d->statut, ['cloturee', 'rejetee'], true))),
-            'nbATraiter' => count(array_filter($visibles, fn (Demande $d) => $circuit->estActeurAttendu($d, $moi))),
-            'nbAchats' => count(array_filter($visibles, fn (Demande $d) => in_array($d->statut, ['md_achat', 'bc_achat'], true))),
-            'montantEngage' => array_sum(array_map(fn (Demande $d) => $d->montantValide ?? 0, array_filter($visibles, fn (Demande $d) => $d->statut !== 'rejetee'))),
-            'recentes' => array_slice($visibles, 0, 8),
+            'nbEnCours' => $demandes->compter($enCours),
+            'nbATraiter' => count($aTraiter),
+            'nbAchats' => $demandes->compter($achats),
+            'montantEngage' => $demandes->sommeMontantValide($engagees),
+            'recentes' => $demandes->requeteVisibles($moi)->setMaxResults(8)->getQuery()->getResult(),
         ]);
     }
 }

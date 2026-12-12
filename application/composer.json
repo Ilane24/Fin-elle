@@ -14,15 +14,17 @@
         "symfony/asset": "7.4.*",
         "symfony/console": "7.4.*",
         "symfony/dotenv": "7.4.*",
-        "symfony/flex": "^2",
+        "symfony/flex": "^2.12",
         "symfony/framework-bundle": "7.4.*",
+        "symfony/mailer": "7.4.*",
         "symfony/mime": "7.4.*",
+        "symfony/rate-limiter": "7.4.*",
         "symfony/runtime": "7.4.*",
         "symfony/security-bundle": "7.4.*",
         "symfony/twig-bundle": "7.4.*",
         "symfony/yaml": "7.4.*",
-        "twig/extra-bundle": "^2.12|^3.0",
-        "twig/twig": "^2.12|^3.0"
+        "twig/extra-bundle": "^2.12|^3.31",
+        "twig/twig": "^2.12|^3.31.1"
     },
     "config": {
         "allow-plugins": {
@@ -73,6 +75,13 @@
             "@php bin/console doctrine:database:create",
             "@php bin/console doctrine:migrations:migrate --no-interaction",
             "@php bin/console doctrine:fixtures:load --append --no-interaction"
+        ],
+        "tests": [
+            "@php bin/console doctrine:database:drop --force --if-exists --env=test",
+            "@php bin/console doctrine:database:create --env=test",
+            "@php bin/console doctrine:migrations:migrate --no-interaction --env=test",
+            "@php bin/console doctrine:fixtures:load --append --no-interaction --env=test",
+            "@php bin/phpunit"
         ]
     },
     "conflict": {
@@ -85,11 +94,16 @@
         }
     },
     "require-dev": {
+        "dama/doctrine-test-bundle": "^8.8",
         "doctrine/doctrine-fixtures-bundle": "^4.3",
+        "phpunit/phpunit": "^12.5",
+        "symfony/browser-kit": "7.4.*",
+        "symfony/css-selector": "7.4.*",
         "symfony/maker-bundle": "^1.68"
     },
     "scripts-descriptions": {
         "start": "Démarre le site sur http://localhost:8000",
-        "base": "Recrée la base de zéro (supprime tout), crée les tables et charge les données de démonstration"
+        "base": "Recrée la base de zéro (supprime tout), crée les tables et charge les données de démonstration",
+        "tests": "Prépare une base de test séparée et lance tous les tests automatiques"
     }
 }

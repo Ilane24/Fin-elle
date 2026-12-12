@@ -62,6 +62,9 @@ DATABASE_URL="mysql://finelle:MotDePasseSolide@127.0.0.1:3306/finelle?serverVers
 APP_DOMAINE_EMAIL=cofina.ci
 APP_SIGNATURE_KEY=coller_ici_la_seconde_valeur
 APP_CLE_RESPONSABLES=coller_ici_la_troisieme_valeur
+APP_URL=https://finelle.cofina.local
+MAILER_DSN=null://null
+MAILER_FROM=noreply-finelle@cofina.ci
 ```
 
 | Ligne | Explication |
@@ -73,6 +76,9 @@ APP_CLE_RESPONSABLES=coller_ici_la_troisieme_valeur
 | `APP_DOMAINE_EMAIL` | Seules les adresses `@cofina.ci` pourront créer un compte (mettre le vrai domaine) |
 | `APP_SIGNATURE_KEY` | La clé qui chiffre les signatures |
 | `APP_CLE_RESPONSABLES` | La partie secrète du lien d'inscription des responsables et administrateurs (`/inscription-responsables/<clé>`). La changer rend l'ancien lien inutilisable |
+| `APP_URL` | L'adresse du site, utilisée dans les e-mails (bouton « Ouvrir dans Fin'Elle ») |
+| `MAILER_DSN`, `MAILER_FROM` | Le serveur de messagerie et l'adresse d'expédition des e-mails. Tant que `MAILER_DSN=null://null`, aucun e-mail ne part (les notifications restent dans la cloche). **Voir `15-serveur-de-messagerie.md`** |
+| `APP_INACTIVITE_MINUTES` | (facultatif) Minutes sans activité avant déconnexion automatique ; 30 par défaut |
 
 > ⚠️ **`APP_SIGNATURE_KEY` ne doit plus jamais changer** une fois que des signatures sont enregistrées : avec une autre clé, elles deviennent illisibles. Conservez-la dans un endroit sûr (coffre-fort de mots de passe), en plus du serveur. Ne réutilisez **pas** la clé de démonstration du fichier `.env`.
 
@@ -149,6 +155,14 @@ Un collaborateur dont le département n'a pas de responsable ne peut pas encore 
 
 ---
 
+## 7 bis. Rappels des 72 h et e-mails
+
+- Les rappels du délai d'achat sont vérifiés **automatiquement** toutes les 15 minutes pendant que le site est utilisé.
+- Pour qu'ils partent aussi la nuit et le week-end, programmez `php bin/console app:rappels-achats` **toutes les heures** (Planificateur de tâches Windows ou cron Linux) : voir `15-serveur-de-messagerie.md`, partie 4.
+- Pour les e-mails, suivez `15-serveur-de-messagerie.md`, puis testez avec `php bin/console mailer:test votre.adresse@cofina.ci`.
+
+---
+
 ## 8. Sauvegardes
 
 Deux choses à sauvegarder **chaque jour** :
@@ -174,6 +188,14 @@ php bin/console cache:clear
 ```
 
 Faites une sauvegarde (point 8) **avant** chaque mise à jour.
+
+**Une fois par mois**, vérifiez qu'aucune faille de sécurité connue ne touche les bibliothèques utilisées :
+
+```bash
+composer audit
+```
+
+S'il en signale, appliquez les correctifs (`composer update "symfony/*" "twig/*" --with-all-dependencies`), relancez les tests (sur un poste de test, `composer tests`), puis mettez en production.
 
 ---
 

@@ -97,6 +97,8 @@
                     <h3>Signature Manager</h3>
                     <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</span></div>
                     <label for="validateur" class="petit muted">Validateur de la FED</label>
+                    <input type="search" class="input" id="rechercheValidateur" placeholder="Rechercher un remplaçant : nom, fonction, département…" autocomplete="off" aria-label="Rechercher un remplaçant">
+                    <span class="aide" id="resultatRecherche" aria-live="polite"></span>
                     <select class="input" id="validateur" name="validateur">
                         <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
                         <optgroup label="En cas d'absence de mon N+1 : remplaçant">
@@ -133,7 +135,7 @@
                         <div class="pf-row" data-proforma="{{ i }}">
                             <div>
                                 <label for="pf{{ i }}f">Proforma {{ i + 1 }}{{ i == 0 ? ' *' }}</label>
-                                <input class="input" id="pf{{ i }}f" name="proformas[{{ i }}][fournisseur]" value="{{ pf.fournisseur }}" placeholder="Fournisseur">
+                                <input class="input" id="pf{{ i }}f" list="listeFournisseurs" name="proformas[{{ i }}][fournisseur]" value="{{ pf.fournisseur }}" placeholder="Fournisseur">
                             </div>
                             <div>
                                 <label for="pf{{ i }}r">Réf N°</label>
@@ -164,6 +166,10 @@
                 <div class="fiche-sign"><h3>Signature</h3><div class="sign-box">Réservée au CFO</div></div>
             </div>
         </div>
+
+        <datalist id="listeFournisseurs">
+            {% for f in repertoire %}<option value="{{ f.nom }}">{{ f.domaine }}</option>{% endfor %}
+        </datalist>
 
         <div class="form-actions actions">
             <a class="btn btn-ghost" href="{{ correction ? path('demande', {id: d.id}) : path('demandes') }}">Annuler</a>
