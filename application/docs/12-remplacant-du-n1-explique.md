@@ -19,6 +19,21 @@
 
 **Qui peut être choisi comme remplaçant ?** **Absolument tous les comptes actifs**, peu importe le type de compte. Seules exceptions : le demandeur lui-même (on ne valide pas sa propre FED) et son N+1 habituel (déjà en première ligne). Les comptes désactivés ou en attente de validation n'apparaissent pas.
 
+**Tout le monde peut faire une demande, même sans N+1**
+
+Certaines personnes n'ont pas de N+1 : la Direction Générale (en haut de la hiérarchie), un chef de département dont le N+1 n'a pas été renseigné, ou un membre d'un département qui n'a pas encore de chef. Elles peuvent quand même faire une FED : la liste commence alors par « — Choisissez le validateur de votre FED — » et le choix est **obligatoire** (« Vous n'avez pas de N+1 : choisissez la personne qui validera votre FED »). La personne choisie valide ou rejette comme un N+1 ; la fiche indique « validateur choisi par le demandeur ».
+
+Dans le code :
+
+- `Demande::__construct()` ne recopie le N+1 que s'il existe ; `getValidateur()` renvoie la personne choisie, ou rien tant qu'aucun choix n'est fait (sans faire planter la page).
+- `DemandeController::formulaire()` exige un choix dans la liste quand `getN1()` est vide.
+- `Circuit::estActeurAttendu()` accepte le validateur enregistré sur la FED quand le demandeur n'a pas de N+1 :
+
+```php
+'attente_n1' => $u === $d->n1 && ($d->estValideeParRemplacant() || $d->demandeur->getN1() === null || $u === $d->demandeur->getN1()),
+```
+
+
 **Corrections, retours, changement de responsable**
 
 - Après un rejet, la FED corrigée garde le remplaçant choisi (modifiable avant de la renvoyer).
@@ -133,15 +148,19 @@ La seconde requête donne les comptes actifs qui ne sont **pas** dans la premiè
 
 ```twig
                     <h3>Signature Manager</h3>
-                    <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.estValideeParRemplacant ? d.n1.nomComplet : moi.n1.nomComplet }}</span></div>
+                    <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.validateur ? d.validateur.nomComplet : (moi.n1 ? moi.n1.nomComplet : 'à choisir') }}</span></div>
                     <label for="validateur" class="petit muted">Validateur de la FED</label>
                     <input type="search" class="input" id="rechercheValidateur" placeholder="Rechercher un remplaçant : nom, fonction, département…" autocomplete="off" aria-label="Rechercher un remplaçant">
                     <span class="aide" id="resultatRecherche" aria-live="polite"></span>
                     <select class="input" id="validateur" name="validateur">
-                        <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
-                        <optgroup label="En cas d'absence de mon N+1 : remplaçant">
+                        {% if moi.n1 %}
+                            <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
+                        {% else %}
+                            <option value="" data-nom="à choisir">— Choisissez le validateur de votre FED —</option>
+                        {% endif %}
+                        <optgroup label="{{ moi.n1 ? 'En cas d\'absence de mon N+1 : remplaçant' : 'Validateur de ma FED' }}">
                             {% for r in remplacants %}
-                                <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.estValideeParRemplacant and d.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
+                                <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.validateur == r and d.validateur != moi.n1 ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
                             {% endfor %}
                         </optgroup>
                         <optgroup label="Non sélectionnable">
@@ -150,7 +169,7 @@ La seconde requête donne les comptes actifs qui ne sont **pas** dans la premiè
                             {% endfor %}
                         </optgroup>
                     </select>
-                    <span class="aide">Ne changez que si votre N+1 est absent : il sera prévenu que la FED est validée par son remplaçant.</span>
+                    <span class="aide">{{ moi.n1 ? 'Ne changez que si votre N+1 est absent : il sera prévenu que la FED est validée par son remplaçant.' : 'Obligatoire : vous n\'avez pas de N+1 (vous êtes en haut de la hiérarchie, ou votre département n\'a pas encore de chef).' }}</span>
                     {% if erreurs.validateur is defined %}<span class="erreur">{{ erreurs.validateur }}</span>{% endif %}
 ```
 
@@ -190,23 +209,25 @@ Ce qu'il fait exactement : quand on change de validateur, il recopie son nom dan
 ### Le contrôleur (`src/Controller/DemandeController.php`, extrait de `formulaire()`)
 
 ```php
-            } else {
+            $demande->n1Absent = null;
+            if ($utilisateur->getN1() !== null) {
                 $demande->n1 = $utilisateur->getN1();
-                $demande->n1Absent = null;
-                if ($champ('validateur') !== '') {
-                    $choisi = array_filter($remplacants, fn (Utilisateur $r) => (string) $r->getId() === $champ('validateur'));
-                    if (!$choisi) {
-                        $erreurs['validateur'] = 'Choisissez un validateur dans la liste.';
-                    } else {
-                        $demande->n1 = reset($choisi);
-                        $demande->n1Absent = $utilisateur->getN1();
-                    }
+            }
+            if ($champ('validateur') !== '') {
+                $choisi = array_filter($remplacants, fn (Utilisateur $r) => (string) $r->getId() === $champ('validateur'));
+                if (!$choisi) {
+                    $erreurs['validateur'] = 'Choisissez un validateur dans la liste.';
+                } else {
+                    $demande->n1 = reset($choisi);
+                    $demande->n1Absent = $utilisateur->getN1();
                 }
+            } elseif ($utilisateur->getN1() === null) {
+                $erreurs['validateur'] = "Vous n'avez pas de N+1 : choisissez la personne qui validera votre FED.";
             }
 ```
 
 
-- Par défaut : `n1` = le N+1, `n1Absent` = vide.
+- Par défaut : `n1` = le N+1, `n1Absent` = vide. Sans N+1, un choix dans la liste est obligatoire.
 - Si un remplaçant est choisi, le serveur vérifie qu'il est **dans la liste autorisée** (`array_filter` sur `$remplacants`). Une valeur trafiquée dans le navigateur (par exemple l'identifiant d'un simple demandeur) est refusée : « Choisissez un validateur dans la liste. » (testé).
 - Sinon : `n1` = le remplaçant, `n1Absent` = le N+1 habituel.
 
@@ -217,7 +238,7 @@ Ce qu'il fait exactement : quand on change de validateur, il recopie son nom dan
 **Qui peut valider ?**
 
 ```php
-'attente_n1' => $u === $d->n1 && ($d->estValideeParRemplacant() || $u === $d->demandeur->getN1()),
+'attente_n1' => $u === $d->n1 && ($d->estValideeParRemplacant() || $d->demandeur->getN1() === null || $u === $d->demandeur->getN1()),
 ```
 
 
