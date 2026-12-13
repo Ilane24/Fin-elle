@@ -82,7 +82,7 @@ class InscriptionController extends AbstractController
                 $security->login($utilisateur, 'form_login', 'main');
                 $this->addFlash('success', $departement->getResponsable()
                     ? 'Compte créé. Enregistrez maintenant votre signature.'
-                    : "Compte créé. Votre département n'a pas encore de responsable (N+1) : l'administrateur doit en désigner un avant votre première FED.");
+                    : "Compte créé. Votre département n'a pas encore de responsable (N+1) : pour chaque FED, vous choisirez la personne qui la valide.");
 
                 return $this->redirectToRoute('signature');
             }

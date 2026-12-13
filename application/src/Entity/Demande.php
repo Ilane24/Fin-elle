@@ -197,8 +197,15 @@ class Demande
     {
         $this->reference = $reference;
         $this->demandeur = $demandeur;
-        $this->n1 = $demandeur->getN1();
+        if ($demandeur->getN1() !== null) {
+            $this->n1 = $demandeur->getN1();
+        }
         $this->creeLe = new \DateTimeImmutable();
+    }
+
+    public function getValidateur(): ?Utilisateur
+    {
+        return $this->n1 ?? null;
     }
 
     public function estValideeParRemplacant(): bool

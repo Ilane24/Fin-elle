@@ -84,11 +84,6 @@ class DemandeController extends AbstractController
     public function nouvelle(Request $request): Response
     {
         $utilisateur = $this->utilisateur();
-        if ($utilisateur->getN1() === null) {
-            $this->addFlash('error', "Votre département n'a pas encore de responsable (N+1) : contactez l'administrateur.");
-
-            return $this->redirectToRoute('accueil');
-        }
         $demande = new Demande($this->demandes->prochaineReference(), $utilisateur);
 
         return $this->formulaire($request, $demande);
@@ -250,20 +245,20 @@ class DemandeController extends AbstractController
                     $erreurs['fichierProforma'] = $erreurFichier;
                 }
             }
-            if ($utilisateur->getN1() === null) {
-                $erreurs['formulaire'] = "Votre département n'a pas encore de responsable (N+1) : contactez l'administrateur.";
-            } else {
+            $demande->n1Absent = null;
+            if ($utilisateur->getN1() !== null) {
                 $demande->n1 = $utilisateur->getN1();
-                $demande->n1Absent = null;
-                if ($champ('validateur') !== '') {
-                    $choisi = array_filter($remplacants, fn (Utilisateur $r) => (string) $r->getId() === $champ('validateur'));
-                    if (!$choisi) {
-                        $erreurs['validateur'] = 'Choisissez un validateur dans la liste.';
-                    } else {
-                        $demande->n1 = reset($choisi);
-                        $demande->n1Absent = $utilisateur->getN1();
-                    }
+            }
+            if ($champ('validateur') !== '') {
+                $choisi = array_filter($remplacants, fn (Utilisateur $r) => (string) $r->getId() === $champ('validateur'));
+                if (!$choisi) {
+                    $erreurs['validateur'] = 'Choisissez un validateur dans la liste.';
+                } else {
+                    $demande->n1 = reset($choisi);
+                    $demande->n1Absent = $utilisateur->getN1();
                 }
+            } elseif ($utilisateur->getN1() === null) {
+                $erreurs['validateur'] = "Vous n'avez pas de N+1 : choisissez la personne qui validera votre FED.";
             }
 
             if (!$erreurs) {

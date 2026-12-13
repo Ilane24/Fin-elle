@@ -171,6 +171,17 @@ class CircuitTest extends KernelTestCase
         self::assertSame('attente_raf', $d->statut);
     }
 
+    public function testToutLeMondePeutFaireUneDemandeMemeSansN1(): void
+    {
+        self::assertNull($this->u('mariam.bamba')->getN1(), 'La DG est en haut de la hiérarchie : elle n\'a pas de N+1.');
+        $d = $this->fed('mariam.bamba', Demande::BON_COMMANDE, 120000, 'regis.kouame');
+        self::assertFalse($d->estValideeParRemplacant());
+        self::assertTrue($this->circuit->estActeurAttendu($d, $this->u('regis.kouame')));
+
+        $this->circuit->validerN1($d, $this->u('regis.kouame'));
+        self::assertSame('attente_raf', $d->statut);
+    }
+
     public function testLesNotificationsPartentAussiParEmail(): void
     {
         $this->fed('fatou.diallo', Demande::BON_COMMANDE, 50000);

@@ -31,7 +31,7 @@ class Circuit
         }
 
         return match ($d->statut) {
-            'attente_n1' => $u === $d->n1 && ($d->estValideeParRemplacant() || $u === $d->demandeur->getN1()),
+            'attente_n1' => $u === $d->n1 && ($d->estValideeParRemplacant() || $d->demandeur->getN1() === null || $u === $d->demandeur->getN1()),
             'attente_raf', 'md_raf' => $u->getRole() === 'ROLE_RAF',
             'attente_cfo', 'md_dc' => $u->getRole() === 'ROLE_CFO',
             'md_dg' => $u->getRole() === 'ROLE_DG',

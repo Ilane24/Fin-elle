@@ -97,7 +97,7 @@ Menu **Nouvelle demande**.
 2. **Objet** : ce que vous voulez acheter, en quelques mots.
 3. **Pro-forma** : « Oui » si vous avez un devis, et joignez le fichier (PDF, JPG ou PNG, 5 Mo maximum).
 4. **Pro-formas 1 à 3** (dans le bloc RAL/HF) : pour chaque devis, le fournisseur et le montant. La **référence** (`FED-…-PF1`) et le **montant estimé** (la moins chère) se remplissent tout seuls. Des noms de fournisseurs du répertoire vous sont proposés pendant la saisie.
-5. **Validateur de la FED** : votre N+1 est choisi par défaut. **S'il est absent**, tapez un nom dans la barre de recherche et choisissez un remplaçant dans la liste. Votre N+1 sera prévenu.
+5. **Validateur de la FED** : votre N+1 est choisi par défaut. **S'il est absent**, tapez un nom dans la barre de recherche et choisissez un remplaçant dans la liste. Votre N+1 sera prévenu. **Si vous n'avez pas de N+1** (par exemple la Direction Générale, ou un département sans chef), ce choix est obligatoire : vous choisissez la personne qui validera votre FED.
 6. Cliquez sur **« Signer et transmettre au N+1 »** : votre signature est apposée, la demande part.
 
 ![Nouvelle demande](images/03-nouvelle-demande.png)
@@ -233,8 +233,8 @@ Menu **Administration**.
 **Je ne vois pas « Menue dépense » dans le type de demande.**
 Vous n'avez pas de compte menues dépenses : demandez son ouverture à l'administrateur.
 
-**« Votre département n'a pas encore de responsable ».**
-L'administrateur doit désigner le chef de votre département (Administration › Départements).
+**Je n'ai pas de N+1 (je suis en haut de la hiérarchie, ou mon département n'a pas encore de chef).**
+Tout le monde peut faire une demande : dans la FED, choisissez vous-même la personne qui la validera (liste « Validateur de la FED », avec la barre de recherche). Pour que votre département ait un chef par défaut, l'administrateur le désigne dans Administration › Départements.
 
 **J'ai oublié mon mot de passe.**
 Demandez à l'administrateur de le réinitialiser : il vous donnera un mot de passe provisoire à changer à la connexion.
