@@ -25,7 +25,11 @@
             <div>
                 <b>Responsables et administrateurs</b>
                 <span class="aide">Secret : à donner uniquement aux chefs de département, validateurs et administrateurs. Chaque compte créé attend votre validation ci-dessous.</span>
-                <div class="groupe-boutons"><input class="input" readonly value="{{ url('inscription_responsables', {cle: cle}) }}" id="lienResponsables"><button type="button" class="btn btn-ghost btn-petit" data-copier="#lienResponsables">Copier</button></div>
+                {% if cle %}
+                    <div class="groupe-boutons"><input class="input" readonly value="{{ url('inscription_responsables', {cle: cle}) }}" id="lienResponsables"><button type="button" class="btn btn-ghost btn-petit" data-copier="#lienResponsables">Copier</button></div>
+                {% else %}
+                    <span class="erreur">Lien désactivé : ajoutez une ligne APP_CLE_RESPONSABLES=… dans le fichier .env.local (voir docs/06-mise-en-production.md).</span>
+                {% endif %}
             </div>
         </div>
     </div>

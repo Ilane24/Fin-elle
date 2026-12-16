@@ -34,7 +34,7 @@ class InscriptionResponsableController extends AbstractController
         #[Autowire('%env(APP_CLE_RESPONSABLES)%')] string $cleAttendue,
         #[Autowire('%env(APP_DOMAINE_EMAIL)%')] string $domaine,
     ): Response {
-        if (!hash_equals($cleAttendue, $cle)) {
+        if ($cleAttendue === '' || !hash_equals($cleAttendue, $cle)) {
             throw $this->createNotFoundException();
         }
 

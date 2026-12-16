@@ -237,3 +237,27 @@ Elles sont déclarées dans le fichier `composer.json`, dans la partie `scripts`
 | `Access denied for user 'root'` | Mauvais mot de passe MySQL | Mettre le bon mot de passe dans un `.env.local` |
 | `Your requirements could not be resolved` (avec `composer install`) | PHP trop ancien | Vérifier `php -v` (8.2 minimum), sinon me prévenir |
 | La page affiche une erreur Symfony | Une étape a été sautée | Refaire les étapes 5 à 7 ; si l'erreur persiste, copiez-moi le message |
+
+---
+
+## Erreur « Environment variable not found » après une mise à jour
+
+Exemple : `Environment variable not found: "APP_URL"` pendant `composer install`.
+
+**Cause** : votre fichier `.env` est une ancienne version. Les fichiers dont le nom commence par un point (`.env`, `.env.local`, `.gitignore`) sont **cachés** dans le Finder : si vous avez copié un nouveau ZIP par-dessus l'ancien dossier, ils n'ont pas été remplacés.
+
+**Solution** (au choix) :
+
+1. **Le plus simple** : décompressez le nouveau ZIP dans un **nouveau dossier** (ne copiez pas par-dessus l'ancien), puis recopiez seulement votre ancien `.env.local` s'il existe.
+2. Ou remplacez le `.env` : dans le Finder, **Cmd + Maj + .** (point) affiche les fichiers cachés ; copiez le `.env` du nouveau ZIP à la place de l'ancien.
+
+Puis :
+
+```bash
+composer install
+php bin/console doctrine:migrations:migrate
+composer start
+```
+
+Depuis cette version, si une ligne manque dans `.env`, l'application démarre quand même avec une valeur par défaut (voir `config/services.yaml`, rubrique `parameters`) ; seul le lien d'inscription des responsables reste désactivé tant que `APP_CLE_RESPONSABLES` n'est pas défini.
+

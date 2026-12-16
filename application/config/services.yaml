@@ -7,6 +7,14 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Valeurs par défaut des réglages de .env : si une ligne manque dans .env ou .env.local
+    # (par exemple un ancien fichier .env), l'application démarre quand même avec ces valeurs.
+    env(APP_URL): 'http://localhost:8000'
+    env(MAILER_DSN): 'null://null'
+    env(MAILER_FROM): 'noreply-finelle@cofina-demo.com'
+    env(APP_INACTIVITE_MINUTES): '30'
+    # Vide = lien d'inscription des responsables désactivé tant qu'aucune clé n'est définie.
+    env(APP_CLE_RESPONSABLES): ''
 
 services:
     # default configuration for services in *this* file
