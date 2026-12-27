@@ -92,7 +92,6 @@
             <td>{{ m.signature(visas.demandeur ?? null, '') }}</td>
             <td>
                 {{ m.signature(visas.n1 ?? null, '') }}
-                {% if d.estValideeParRemplacant %}<div class="w-meta">En remplacement de {{ d.n1Absent.nomComplet }} (N+1 absent)</div>{% endif %}
             </td>
         </tr>
     </table>

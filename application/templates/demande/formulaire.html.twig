@@ -4,6 +4,7 @@
 
 {% block javascripts %}
     <script src="{{ asset('js/fed.js') }}" defer></script>
+    <script src="{{ asset('js/validateur.js') }}" defer></script>
 {% endblock %}
 
 {% block body %}
@@ -11,11 +12,7 @@
     <div class="page-head">
         <div>
             <h1>{{ correction ? 'Corriger la demande' : 'Nouvelle demande' }}</h1>
-            {% if moi.n1 or d.validateur %}
-                <p class="muted">Une fois signée, la fiche sera transmise à <b data-nom-validateur>{{ (d.validateur ?? moi.n1).nomComplet }}</b> pour validation.</p>
-            {% else %}
-                <p class="muted">Vous n'avez pas de N+1 : choisissez dans la case « Signature Manager » la personne qui validera votre FED (<b data-nom-validateur>à choisir</b>).</p>
-            {% endif %}
+            <p class="muted">Une fois signée, la fiche sera transmise à <b data-nom-validateur>{{ d.validateur ? d.validateur.nomComplet : 'la personne choisie' }}</b> pour validation.</p>
         </div>
     </div>
 
@@ -99,28 +96,8 @@
                 </div>
                 <div class="fiche-sign">
                     <h3>Signature Manager</h3>
-                    <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.validateur ? d.validateur.nomComplet : (moi.n1 ? moi.n1.nomComplet : 'à choisir') }}</span></div>
-                    <label for="validateur" class="petit muted">Validateur de la FED</label>
-                    <input type="search" class="input" id="rechercheValidateur" placeholder="Rechercher un remplaçant : nom, fonction, département…" autocomplete="off" aria-label="Rechercher un remplaçant">
-                    <span class="aide" id="resultatRecherche" aria-live="polite"></span>
-                    <select class="input" id="validateur" name="validateur">
-                        {% if moi.n1 %}
-                            <option value="" data-nom="{{ moi.n1.nomComplet }}">{{ moi.n1.nomComplet }} – mon N+1 (par défaut)</option>
-                        {% else %}
-                            <option value="" data-nom="à choisir">— Choisissez le validateur de votre FED —</option>
-                        {% endif %}
-                        <optgroup label="{{ moi.n1 ? 'En cas d\'absence de mon N+1 : remplaçant' : 'Validateur de ma FED' }}">
-                            {% for r in remplacants %}
-                                <option value="{{ r.id }}" data-nom="{{ r.nomComplet }}" {{ d.validateur == r and d.validateur != moi.n1 ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
-                            {% endfor %}
-                        </optgroup>
-                        <optgroup label="Non sélectionnable">
-                            {% for a in autresUtilisateurs %}
-                                <option disabled>{{ a.nomComplet }} – {{ a.roleLibelle }} ({{ a.departement }}){{ a == moi ? ' (vous : on ne valide pas sa propre FED)' }}</option>
-                            {% endfor %}
-                        </optgroup>
-                    </select>
-                    <span class="aide">{{ moi.n1 ? 'Ne changez que si votre N+1 est absent : il sera prévenu que la FED est validée par son remplaçant.' : 'Obligatoire : vous n\'avez pas de N+1 (vous êtes en haut de la hiérarchie, ou votre département n\'a pas encore de chef).' }}</span>
+                    <div class="sign-box">Réservée au validateur : <span data-nom-validateur>{{ d.validateur ? d.validateur.nomComplet : 'à choisir' }}</span></div>
+                    {% include 'demande/_choix_validateur.html.twig' %}
                     {% if erreurs.validateur is defined %}<span class="erreur">{{ erreurs.validateur }}</span>{% endif %}
                 </div>
             </div>
@@ -181,7 +158,7 @@
 
         <div class="form-actions actions">
             <a class="btn btn-ghost" href="{{ correction ? path('demande', {id: d.id}) : path('demandes') }}">Annuler</a>
-            <button class="btn btn-primary">Signer et transmettre au N+1 →</button>
+            <button class="btn btn-primary">Signer et transmettre au validateur →</button>
         </div>
     </form>
 {% endblock %}

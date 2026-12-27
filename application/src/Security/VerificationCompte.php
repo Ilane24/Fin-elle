@@ -3,17 +3,12 @@
 namespace App\Security;
 
 use App\Entity\Utilisateur;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusException;
 use Symfony\Component\Security\Core\User\UserCheckerInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 class VerificationCompte implements UserCheckerInterface
 {
-    public function __construct(private RequestStack $requetes)
-    {
-    }
-
     public function checkPreAuth(UserInterface $utilisateur): void
     {
         if ($utilisateur instanceof Utilisateur && $utilisateur->isEnAttenteValidation()) {
@@ -26,9 +21,5 @@ class VerificationCompte implements UserCheckerInterface
 
     public function checkPostAuth(UserInterface $utilisateur): void
     {
-        $espace = $this->requetes->getCurrentRequest()?->request->get('espace');
-        if ($espace === 'responsables' && $utilisateur instanceof Utilisateur && !$utilisateur->estResponsableOuAdministration()) {
-            throw new CustomUserMessageAccountStatusException("Accès refusé : cet espace est réservé aux responsables.");
-        }
     }
 }

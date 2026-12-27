@@ -44,9 +44,9 @@ class MotDePasseController extends AbstractController
                 $utilisateur->setMotDePasse($hasher->hashPassword($utilisateur, $nouveau))->setMotDePasseProvisoire(false);
                 $em->flush();
                 $journal->noter('Changement du mot de passe');
-                $this->addFlash('success', 'Mot de passe enregistré.');
+                $this->addFlash('success', $utilisateur->getSignature() === null ? 'Mot de passe enregistré. Dernière étape : enregistrez votre signature.' : 'Mot de passe enregistré.');
 
-                return $this->redirectToRoute($utilisateur->estResponsableOuAdministration() ? 'a_valider' : 'accueil');
+                return $this->redirectToRoute($utilisateur->getSignature() === null ? 'signature' : 'accueil');
             }
         }
 

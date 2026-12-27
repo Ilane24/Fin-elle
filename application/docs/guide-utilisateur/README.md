@@ -8,7 +8,7 @@ Ce guide explique, **rôle par rôle**, ce que vous avez à faire. Lisez la part
 |---|---|
 | [1. Premiers pas](#1-premiers-pas-tout-le-monde) | Tout le monde |
 | [2. Faire une demande (FED)](#2-faire-une-demande-fed-tout-le-monde) | Tout le monde |
-| [3. Valider en tant que N+1](#3-valider-en-tant-que-n1-chefs-de-departement-et-remplacants) | Chefs de département et remplaçants |
+| [3. Valider une FED](#3-valider-une-fed-tout-utilisateur-choisi-comme-validateur) | Toute personne choisie comme validateur |
 | [4. RAL/HF](#4-ralhf-validation-1) | Responsable achats |
 | [5. CFO](#5-cfo-validation-2-et-direction-centrale) | Directeur financier et comptable |
 | [6. Direction Générale](#6-direction-generale) | DG |
@@ -48,8 +48,7 @@ Chaque validation appose **votre signature enregistrée** en un clic. Une fiche 
 
 ### Se connecter
 
-- **Collaborateurs** : ouvrez l'adresse du site (par exemple `https://finelle.cofina.local`), saisissez votre e-mail professionnel et votre mot de passe.
-- **Responsables** (chefs de département, RAL/HF, CFO, DG, Comptabilité, administrateurs) : utilisez l'adresse de l'**espace responsables** que l'administrateur vous a donnée (`…/espace-responsables`). Vous pouvez aussi utiliser la page des collaborateurs.
+Il y a **une seule page de connexion pour tout le monde** (collaborateurs, chefs, RAL/HF, CFO, DG, Comptabilité, administrateurs) : ouvrez l'adresse du site (par exemple `https://finelle.cofina.local`), saisissez votre e-mail professionnel et votre mot de passe.
 
 Après **5 mots de passe faux**, la connexion est bloquée 15 minutes. Après **30 minutes sans activité**, vous êtes déconnecté automatiquement : reconnectez-vous.
 
@@ -57,12 +56,11 @@ Après **5 mots de passe faux**, la connexion est bloquée 15 minutes. Après **
 
 ### Créer son compte
 
-- **Collaborateur** : sur la page de connexion, cliquez sur « Créer un compte ». Choisissez votre **département** : votre N+1 (le chef du département) s'affiche tout seul. Cochez « Compte menues dépenses » si vous en avez besoin.
-- **Responsable** : l'administrateur crée votre compte, ou vous envoie le **lien d'inscription des responsables**. Dans ce cas, votre compte sera actif après sa validation.
+Vous ne créez pas votre compte vous-même : **c'est l'administrateur qui le crée**. Il vous donne votre e-mail de connexion et un **mot de passe par défaut**.
 
 ### La première connexion
 
-1. Si l'administrateur vous a donné un **mot de passe provisoire**, le site vous demande d'abord d'en choisir un nouveau (8 caractères minimum, dont 1 chiffre).
+1. Le site vous demande d'abord de remplacer le **mot de passe par défaut** par le vôtre (8 caractères minimum, dont 1 chiffre).
 2. Vous **enregistrez votre signature** : dessinez-la 3 fois à la souris (ou au doigt sur un écran tactile). Le site garde l'essai le plus représentatif. C'est cette signature qui sera apposée sur vos fiches.
 
 ### Le menu
@@ -97,14 +95,16 @@ Menu **Nouvelle demande**.
 2. **Objet** : ce que vous voulez acheter, en quelques mots.
 3. **Pro-forma** : « Oui » si vous avez un devis, et joignez le fichier (PDF, JPG ou PNG, 5 Mo maximum).
 4. **Pro-formas 1 à 3** (dans le bloc RAL/HF) : pour chaque devis, le fournisseur et le montant. La **référence** (`FED-…-PF1`) et le **montant estimé** (la moins chère) se remplissent tout seuls. Des noms de fournisseurs du répertoire vous sont proposés pendant la saisie.
-5. **Validateur de la FED** : votre N+1 est choisi par défaut. **S'il est absent**, tapez un nom dans la barre de recherche et choisissez un remplaçant dans la liste. Votre N+1 sera prévenu. **Si vous n'avez pas de N+1** (par exemple la Direction Générale, ou un département sans chef), ce choix est obligatoire : vous choisissez la personne qui validera votre FED.
-6. Cliquez sur **« Signer et transmettre au N+1 »** : votre signature est apposée, la demande part.
+5. **Validateur de la FED** : **n'importe quel utilisateur** peut valider votre FED. Votre N+1 est proposé par défaut ; s'il est absent, a changé de poste ou a quitté l'entreprise, tapez un nom dans la barre de recherche et choisissez une autre personne. Si vous n'avez pas de N+1, choisissez simplement la personne qui validera. Vous ne pouvez pas valider votre propre FED.
+6. Cliquez sur **« Signer et transmettre au validateur »** : votre signature est apposée, la demande part.
+
+**Changer de validateur après l'envoi** : tant que la FED n'est pas validée, ouvrez-la et cliquez sur **« Changer de validateur »** (sous la case « Signature Manager »). Choisissez une autre personne, puis « Confier la FED à cette personne ». L'ancien et le nouveau validateur sont prévenus.
 
 ![Nouvelle demande](images/03-nouvelle-demande.png)
 
-*Choisir un remplaçant quand le N+1 est absent : tapez un nom dans la barre de recherche, puis ouvrez la liste.*
+*Choisir le validateur : tapez un nom dans la barre de recherche, puis ouvrez la liste.*
 
-![Choix d'un remplaçant](images/04-remplacant.png)
+![Choix du validateur](images/04-remplacant.png)
 
 **Suivre sa demande** : menu **Demandes**, cliquez sur la référence. La frise en haut montre l'étape en cours ; l'historique à droite indique qui a fait quoi et quand.
 
@@ -112,9 +112,9 @@ Menu **Nouvelle demande**.
 
 ---
 
-## 3. Valider en tant que N+1 (chefs de département et remplaçants)
+## 3. Valider une FED (tout utilisateur choisi comme validateur)
 
-Menu **À traiter** : les FED de votre département (ou celles qu'on vous a confiées en remplacement).
+Menu **À traiter** : les FED dont vous avez été choisi comme validateur, quel que soit votre poste.
 
 ![À traiter](images/05-a-traiter.png)
 
@@ -123,8 +123,6 @@ Menu **À traiter** : les FED de votre département (ou celles qu'on vous a conf
 3. **Rejeter** : cliquez sur « Rejeter », écrivez le motif (obligatoire). Le demandeur est prévenu et peut corriger.
 
 ![Validation du N+1](images/06-validation-n1.png)
-
-Si la FED vous a été confiée **en remplacement**, le titre l'indique (« Votre validation (en remplacement de … ) ») : vous validez exactement comme le N+1.
 
 ---
 
@@ -211,7 +209,7 @@ Menu **Administration**.
 
 | Page | Ce que vous y faites |
 |---|---|
-| **Utilisateurs** | Les deux **liens d'inscription** (bouton « Copier ») ; les **demandes de compte** des responsables à valider ou refuser ; **Nouveau compte** (avec mot de passe provisoire modifiable) ; **Modifier** un compte (rôle, département, actif, Facilities, accès au répertoire, compte menues dépenses) ; **réinitialiser** un mot de passe oublié |
+| **Utilisateurs** | **Nouveau compte** : vous êtes le seul à pouvoir créer les accès (e-mail + mot de passe par défaut modifiable, que la personne changera à sa première connexion avant d'enregistrer sa signature) ; **Modifier** un compte (rôle, département, actif, Facilities, accès au répertoire, compte menues dépenses) ; **réinitialiser** un mot de passe oublié |
 | **Départements** | Créer, renommer ; choisir le **chef** (N+1) de chaque département |
 | **Journal d'audit** | Qui a fait quoi, quand, depuis quel poste (connexions, validations, téléchargements…) |
 
@@ -222,7 +220,8 @@ Menu **Administration**.
 À retenir :
 
 - Le **N+1 d'un collaborateur** est le chef de son département. Le N+1 d'un chef se choisit dans sa fiche (par exemple la DG).
-- Changer le chef d'un département transmet automatiquement les FED en attente au nouveau chef.
+- Changer le chef d'un département transmet automatiquement au nouveau chef les FED qui attendaient l'ancien.
+- **Désactiver** un compte (licenciement, fin de contrat) : si des FED attendaient sa validation, leurs demandeurs sont prévenus et choisissent un autre validateur.
 - Un compte **désactivé** ne peut plus se connecter ; ses anciennes signatures restent valables.
 - Pour donner l'accès au répertoire des fournisseurs à la **Communication**, cochez « Accès au répertoire des fournisseurs » dans la fiche de chaque personne concernée.
 
@@ -242,8 +241,8 @@ Demandez à l'administrateur de le réinitialiser : il vous donnera un mot de pa
 **« Trop de tentatives de connexion ».**
 Attendez 15 minutes, puis réessayez avec le bon mot de passe.
 
-**Mon N+1 est en congé.**
-Dans la FED, choisissez un remplaçant dans « Validateur de la FED ».
+**Mon N+1 est en congé ou a quitté l'entreprise.**
+Dans la FED, choisissez une autre personne dans « Validateur de la FED ». Si la FED est déjà envoyée, ouvrez-la et cliquez sur « Changer de validateur ».
 
 **Je ne peux pas télécharger la FED finale.**
 Une fois toutes les validations faites, la FED finale est réservée à Facilities. Avant, chacun peut télécharger une version marquée « DOCUMENT DE TRAVAIL ».

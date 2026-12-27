@@ -28,6 +28,6 @@ class Responsables
         $departement->setResponsable($responsable);
         $this->em->flush();
 
-        return $this->circuit->reattribuerN1($this->utilisateurs->findBy(['departement' => $departement]), $administrateur);
+        return $this->circuit->reattribuerN1($this->utilisateurs->findBy(['departement' => $departement]), $ancien, $administrateur);
     }
 }

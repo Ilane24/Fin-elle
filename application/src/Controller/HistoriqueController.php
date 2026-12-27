@@ -51,7 +51,7 @@ class HistoriqueController extends AbstractController
         $reponse = new StreamedResponse(function () use ($lignes) {
             $sortie = fopen('php://output', 'w');
             fwrite($sortie, "\u{FEFF}");
-            fputcsv($sortie, ['Référence', 'Date', 'Demandeur', 'Département', 'Type', 'Objet', 'Montant estimé (FCFA)', 'Montant validé (FCFA)', 'Statut', 'Validateur N+1', 'En remplacement de', 'N° bon de commande', 'Date de l\'achat', 'Fournisseur de l\'achat', 'Montant payé (FCFA)'], ';', '"', '');
+            fputcsv($sortie, ['Référence', 'Date', 'Demandeur', 'Département', 'Type', 'Objet', 'Montant estimé (FCFA)', 'Montant validé (FCFA)', 'Statut', 'Validateur', 'N° bon de commande', 'Date de l\'achat', 'Fournisseur de l\'achat', 'Montant payé (FCFA)'], ';', '"', '');
             foreach ($lignes as $d) {
                 fputcsv($sortie, [
                     $d->reference,
@@ -64,7 +64,6 @@ class HistoriqueController extends AbstractController
                     $d->montantValide,
                     $d->getStatutLibelle(),
                     $d->n1->getNomComplet(),
-                    $d->n1Absent?->getNomComplet(),
                     $d->bcNumero,
                     $d->dateAchat?->format('d/m/Y H:i'),
                     $d->achatFournisseur,

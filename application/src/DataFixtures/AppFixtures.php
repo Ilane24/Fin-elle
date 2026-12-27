@@ -195,15 +195,14 @@ class AppFixtures extends Fixture
         $flyers = $this->fed($u['eric.konan'], Demande::BON_COMMANDE, 'Impression de flyers commerciaux', [['Imprimerie Nationale', 60000]]);
         $this->circuit->rejeter($flyers, $u['nadia.cisse'], 'Merci de joindre au moins deux pro-formas pour comparer les prix.');
 
-        $this->fed($u['aicha.traore'], Demande::BON_COMMANDE, "Cartouches d'encre pour le service Crédit", [['Bureau Vallée CI', 145000], ['Ivoire Bureautique', 152000]], 'Adama est en congé : validation confiée à Aminata Koné.', $u['aminata.kone']);
+        $this->fed($u['aicha.traore'], Demande::BON_COMMANDE, "Cartouches d'encre pour le service Crédit", [['Bureau Vallée CI', 145000], ['Ivoire Bureautique', 152000]], 'Adama est en congé : j\'ai choisi Aminata Koné comme validatrice.', $u['aminata.kone']);
     }
 
-    private function fed(Utilisateur $demandeur, string $type, string $objet, array $offres, ?string $precisions = null, ?Utilisateur $remplacant = null): Demande
+    private function fed(Utilisateur $demandeur, string $type, string $objet, array $offres, ?string $precisions = null, ?Utilisateur $validateur = null): Demande
     {
         $demande = new Demande($this->demandes->prochaineReference(), $demandeur);
-        if ($remplacant) {
-            $demande->n1Absent = $demandeur->getN1();
-            $demande->n1 = $remplacant;
+        if ($validateur) {
+            $demande->n1 = $validateur;
         }
         $demande->type = $type;
         $demande->objet = $objet;

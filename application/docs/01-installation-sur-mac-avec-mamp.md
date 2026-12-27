@@ -259,5 +259,5 @@ php bin/console doctrine:migrations:migrate
 composer start
 ```
 
-Depuis cette version, si une ligne manque dans `.env`, l'application démarre quand même avec une valeur par défaut (voir `config/services.yaml`, rubrique `parameters`) ; seul le lien d'inscription des responsables reste désactivé tant que `APP_CLE_RESPONSABLES` n'est pas défini.
+Depuis cette version, si une ligne manque dans `.env`, l'application démarre quand même avec une valeur par défaut (voir `config/services.yaml`, rubrique `parameters`).
 

@@ -20,17 +20,15 @@ class SecurityController extends AbstractController
             return $this->redirectToRoute('accueil');
         }
 
-        return $this->pageDeConnexion($request, $authentification, 'collaborateurs');
+        return $this->pageDeConnexion($request, $authentification);
     }
 
-    #[Route('/espace-responsables', name: 'connexion_responsables')]
-    public function connexionResponsables(Request $request, AuthenticationUtils $authentification): Response
+    #[Route('/espace-responsables', name: 'ancienne_connexion_responsables')]
+    #[Route('/inscription', name: 'ancienne_inscription')]
+    #[Route('/inscription-responsables/{cle}', name: 'ancienne_inscription_responsables')]
+    public function anciennesAdresses(): Response
     {
-        if ($this->getUser()) {
-            return $this->redirectToRoute('a_valider');
-        }
-
-        return $this->pageDeConnexion($request, $authentification, 'responsables');
+        return $this->redirectToRoute('connexion');
     }
 
     #[Route('/deconnexion', name: 'deconnexion')]
@@ -39,7 +37,7 @@ class SecurityController extends AbstractController
         throw new \LogicException('Cette méthode est interceptée par le pare-feu (logout dans security.yaml).');
     }
 
-    private function pageDeConnexion(Request $request, AuthenticationUtils $authentification, string $espace): Response
+    private function pageDeConnexion(Request $request, AuthenticationUtils $authentification): Response
     {
         $erreur = $authentification->getLastAuthenticationError();
         $message = match (true) {
@@ -51,7 +49,6 @@ class SecurityController extends AbstractController
         };
 
         return $this->render('securite/connexion.html.twig', [
-            'espace' => $espace,
             'dernierEmail' => $authentification->getLastUsername(),
             'erreur' => $message,
         ]);

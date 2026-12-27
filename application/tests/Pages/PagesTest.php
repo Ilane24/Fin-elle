@@ -23,11 +23,43 @@ class PagesTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Connexion');
     }
 
-    public function testLaPageDeConnexionDesCollaborateursNeMontrePasLEspaceResponsables(): void
+    public function testLaConnexionEstLaSeulePorteDEntree(): void
     {
         $client = static::createClient();
         $client->request('GET', '/connexion');
-        self::assertSelectorNotExists('a[href*="espace-responsables"]');
+        self::assertSelectorNotExists('a[href*="inscription"]');
+        foreach (['/espace-responsables', '/inscription', '/inscription-responsables/ad0cb691c9c2c97a2a370642'] as $ancienneAdresse) {
+            $client->request('GET', $ancienneAdresse);
+            self::assertResponseRedirects('/connexion', null, $ancienneAdresse.' doit renvoyer vers la connexion.');
+        }
+    }
+
+    public function testPremiereConnexionMotDePassePuisSignatureAvantLaPlateforme(): void
+    {
+        $client = static::createClient();
+        $utilisateurs = self::getContainer()->get(UtilisateurRepository::class);
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $hasher = self::getContainer()->get('security.user_password_hasher');
+
+        $nouveau = (new \App\Entity\Utilisateur())
+            ->setEmail('nouvelle.recrue@cofina-demo.com')->setPrenom('Nouvelle')->setNom('Recrue')
+            ->setFonction('Assistante')->setRole('ROLE_DEMANDEUR')
+            ->setDepartement($utilisateurs->findOneBy(['email' => 'awa.ndiaye@cofina-demo.com'])->getDepartement())
+            ->setMotDePasseProvisoire(true);
+        $nouveau->setMotDePasse($hasher->hashPassword($nouveau, 'Provisoire1'));
+        $em->persist($nouveau);
+        $em->flush();
+
+        $client->loginUser($nouveau);
+        $client->request('GET', '/demandes');
+        self::assertResponseRedirects('/mon-mot-de-passe', null, 'Étape 1 : changer le mot de passe par défaut.');
+
+        $crawler = $client->request('GET', '/mon-mot-de-passe');
+        $client->submit($crawler->filter('form')->form(['actuel' => 'Provisoire1', 'nouveau' => 'MonSecret2026', 'confirmation' => 'MonSecret2026']));
+        self::assertResponseRedirects('/ma-signature', null, 'Étape 2 : enregistrer sa signature.');
+
+        $client->request('GET', '/demandes');
+        self::assertResponseRedirects('/ma-signature', null, 'Sans signature, pas d\'accès à la plateforme.');
     }
 
     public function testUnDemandeurNEntrePasDansLAdministration(): void

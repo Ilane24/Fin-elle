@@ -1,5 +1,7 @@
 # Changement expliqué : un remplaçant quand le N+1 est absent
 
+> **Ancienne version.** Depuis le document 17 (`17-une-seule-connexion-et-validateur-libre.md`), la notion de remplaçant n'existe plus. Ce document est gardé pour l'historique du projet.
+
 **Ce que vous avez demandé** : dans le formulaire de la FED, une **liste déroulante** pour choisir la personne qui validera la FED **à la place du N+1** quand celui-ci est absent. Par défaut, c'est toujours le N+1 qui valide.
 
 ---

@@ -16,7 +16,7 @@
             <p>Transmettez-les à la personne. À sa première connexion, elle devra choisir son propre mot de passe, puis enregistrer sa signature.</p>
         </div>
         <div class="kv">
-            <div><span>Adresse de connexion</span><b>{{ url(u.estResponsableOuAdministration ? 'connexion_responsables' : 'connexion') }}</b></div>
+            <div><span>Adresse de connexion</span><b>{{ url('connexion') }}</b></div>
             <div><span>E-mail</span><b>{{ u.email }}</b></div>
             <div><span>Mot de passe provisoire</span><b class="ref" style="font-size:16px">{{ motDePasse }}</b></div>
         </div>

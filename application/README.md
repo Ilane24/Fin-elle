@@ -22,6 +22,7 @@ La maquette d'origine se trouve dans le dossier `../maquette` et n'est pas modif
 | `docs/15-serveur-de-messagerie.md` | **Brancher l'envoi des e-mails** : quoi demander au service informatique, quoi écrire dans `.env.local` |
 | `docs/guide-utilisateur/README.md` | **Guide utilisateur**, rôle par rôle (non technique) |
 | `docs/16-processus-bon-de-commande.md` | Le processus du bon de commande (la Comptabilité délivre le BC sans le signer) |
+| `docs/17-une-seule-connexion-et-validateur-libre.md` | **Changement** : une seule page de connexion, comptes créés uniquement par l'admin, tout le monde peut valider une FED (le demandeur choisit son validateur) |
 | `docs/11-tous-les-formulaires.md` | **Le code de tous les formulaires du site**, où ils sont et comment les modifier |
 | `docs/06-mise-en-production.md` | Installer l'application sur le serveur de l'entreprise (mode production, secrets, Apache, sauvegardes) |
 
@@ -31,22 +32,16 @@ La maquette d'origine se trouve dans le dossier `../maquette` et n'est pas modif
 composer install   # télécharge Symfony et les bibliothèques
 composer base      # recrée la base de zéro, les tables et les données de démonstration
 composer start     # démarre le site sur http://localhost:8000 (Ctrl + C pour l'arrêter)
-composer tests     # (facultatif) lance les 29 tests automatiques sur une base de test séparée
+composer tests     # (facultatif) lance les 33 tests automatiques sur une base de test séparée
 ```
 
-Deux pages de connexion :
+Une seule page de connexion pour tout le monde : <http://localhost:8000/connexion>.
 
-- **Espace collaborateurs** : <http://localhost:8000/connexion> (et « Créer un compte » pour les utilisateurs standards) ;
-- **Espace responsables et administration** : <http://localhost:8000/espace-responsables> (chefs de département, RAL/HF, CFO, DG, Comptabilité, administrateurs).
-
-Deux liens de création de compte (affichés dans Administration › Utilisateurs, avec un bouton « Copier ») :
-
-- **Collaborateurs** : <http://localhost:8000/inscription> ;
-- **Responsables et administrateurs** : `http://localhost:8000/inscription-responsables/<APP_CLE_RESPONSABLES>` (clé dans `.env`). Le compte attend la validation d'un administrateur ; s'il n'existe encore aucun administrateur, le premier compte créé devient administrateur.
+Il n'y a pas de page d'inscription : **seul un administrateur crée les comptes** (Administration › Utilisateurs › Nouveau compte), avec un mot de passe par défaut. À sa première connexion, la personne choisit son mot de passe, puis enregistre sa signature, avant d'accéder à la plateforme.
 
 **Compte administrateur par défaut** : voir `COMPTE-ADMIN-PAR-DEFAUT.txt` (`admin@cofina-demo.com` / `Admin2026`, à changer à la première connexion).
 
-Comptes de démonstration : `prenom.nom@cofina-demo.com`, mot de passe `demo2026` (par exemple `fatou.diallo@cofina-demo.com`). L'administratrice est `mireille.gbagbo@cofina-demo.com`. Les comptes de démonstration ont déjà une signature ; un compte créé avec « Créer un compte » enregistre la sienne à la première connexion.
+Comptes de démonstration : `prenom.nom@cofina-demo.com`, mot de passe `demo2026` (par exemple `fatou.diallo@cofina-demo.com`). L'administratrice est `mireille.gbagbo@cofina-demo.com`. Les comptes de démonstration ont déjà une signature ; un compte créé par l'administrateur enregistre la sienne à la première connexion.
 
 | Compte | Département | Rôle dans le circuit |
 |---|---|---|

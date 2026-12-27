@@ -10,7 +10,7 @@ DG, Comptabilité) et des autres administrateurs.
  1. SUR TON MAC (données de démonstration, après "composer base")
 ----------------------------------------------------------------
 
-   Adresse   : http://localhost:8000/espace-responsables
+   Adresse   : http://localhost:8000/connexion
    E-mail    : admin@cofina-demo.com
    Mot de passe provisoire : Admin2026
 
@@ -23,30 +23,23 @@ DG, Comptabilité) et des autres administrateurs.
 
       php bin/console app:creer-admin --par-defaut
 
-   Adresse   : http://<adresse du site>/espace-responsables
+   Adresse   : http://<adresse du site>/connexion
    E-mail    : admin@<domaine de APP_DOMAINE_EMAIL>
                (exemple : admin@cofina.ci)
    Mot de passe provisoire : Admin2026
 
 ----------------------------------------------------------------
- 3. AUTRE MÉTHODE : PAR LE LIEN DES RESPONSABLES
+ 3. CRÉER LES COMPTES DES AUTRES UTILISATEURS
 ----------------------------------------------------------------
 
-   Le site a deux liens d'inscription :
+   Il n'y a plus de page d'inscription : seul un administrateur
+   crée les comptes (Administration > Utilisateurs > Nouveau compte).
 
-   - Collaborateurs (utilisateurs standards), public :
-        http://<adresse du site>/inscription
-
-   - Responsables et administrateurs, secret :
-        http://<adresse du site>/inscription-responsables/<clé>
-     La clé est la valeur APP_CLE_RESPONSABLES du fichier .env.local
-     (sur le Mac : dans le fichier .env).
-
-   Si AUCUN administrateur n'existe encore, le premier compte créé
-   avec le lien des responsables devient automatiquement
-   administrateur et peut se connecter tout de suite.
-   Ensuite, chaque compte créé avec ce lien attend la validation
-   d'un administrateur (Administration > Utilisateurs).
+   Il donne à la personne son e-mail et un mot de passe par défaut.
+   À sa première connexion (page unique : /connexion), elle doit :
+     1. choisir son propre mot de passe ;
+     2. enregistrer sa signature (3 essais) ;
+   et seulement ensuite elle accède à la plateforme.
 
    Les deux liens sont affichés, avec un bouton "Copier", en haut
    de la page Administration > Utilisateurs.

@@ -34,13 +34,12 @@ class CircuitTest extends KernelTestCase
         return self::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => $identifiant.'@cofina-demo.com']);
     }
 
-    private function fed(string $demandeur, string $type, int $montant, ?string $remplacant = null): Demande
+    private function fed(string $demandeur, string $type, int $montant, ?string $validateur = null): Demande
     {
         $auteur = $this->u($demandeur);
         $demande = new Demande(self::getContainer()->get(DemandeRepository::class)->prochaineReference(), $auteur);
-        if ($remplacant) {
-            $demande->n1Absent = $auteur->getN1();
-            $demande->n1 = $this->u($remplacant);
+        if ($validateur) {
+            $demande->n1 = $this->u($validateur);
         }
         $demande->type = $type;
         $demande->objet = 'Demande de test';
@@ -114,7 +113,7 @@ class CircuitTest extends KernelTestCase
         self::assertSame('cloturee', $d->statut);
     }
 
-    public function testPersonneNeValideSaPropreDemandeNiCelleDUnAutreService(): void
+    public function testSeulLeValidateurChoisiPeutValiderEtJamaisLeDemandeur(): void
     {
         $d = $this->fed('fatou.diallo', Demande::BON_COMMANDE, 50000);
         self::assertFalse($this->circuit->estActeurAttendu($d, $this->u('fatou.diallo')));
@@ -159,15 +158,13 @@ class CircuitTest extends KernelTestCase
         self::assertFalse($this->circuit->estIntegre($this->visa($d, 'cfo')));
     }
 
-    public function testUnRemplacantValideALaPlaceDuN1Absent(): void
+    public function testNImporteQuelUtilisateurPeutEtreChoisiCommeValidateur(): void
     {
-        $d = $this->fed('awa.ndiaye', Demande::BON_COMMANDE, 60000, 'fatou.diallo');
-        self::assertTrue($d->estValideeParRemplacant());
-        self::assertFalse($this->circuit->estActeurAttendu($d, $this->u('serge.kouadio')));
-        self::assertTrue($this->circuit->peutVoir($d, $this->u('serge.kouadio')));
-        self::assertTrue($this->circuit->estActeurAttendu($d, $this->u('fatou.diallo')));
+        $d = $this->fed('awa.ndiaye', Demande::BON_COMMANDE, 60000, 'paul.yao');
+        self::assertFalse($this->circuit->estActeurAttendu($d, $this->u('serge.kouadio')), 'Le N+1 n\'a pas été choisi : il ne valide pas.');
+        self::assertTrue($this->circuit->estActeurAttendu($d, $this->u('paul.yao')), 'Un comptable, simple collaborateur, peut valider.');
 
-        $this->circuit->validerN1($d, $this->u('fatou.diallo'));
+        $this->circuit->validerN1($d, $this->u('paul.yao'));
         self::assertSame('attente_raf', $d->statut);
     }
 
@@ -175,11 +172,31 @@ class CircuitTest extends KernelTestCase
     {
         self::assertNull($this->u('mariam.bamba')->getN1(), 'La DG est en haut de la hiérarchie : elle n\'a pas de N+1.');
         $d = $this->fed('mariam.bamba', Demande::BON_COMMANDE, 120000, 'regis.kouame');
-        self::assertFalse($d->estValideeParRemplacant());
         self::assertTrue($this->circuit->estActeurAttendu($d, $this->u('regis.kouame')));
 
         $this->circuit->validerN1($d, $this->u('regis.kouame'));
         self::assertSame('attente_raf', $d->statut);
+    }
+
+    public function testLeDemandeurPeutChangerDeValidateurAvantLaValidation(): void
+    {
+        $d = $this->fed('awa.ndiaye', Demande::BON_COMMANDE, 60000);
+        self::assertSame($this->u('serge.kouadio'), $d->n1, 'Par défaut, le N+1 est proposé.');
+
+        $this->circuit->changerValidateur($d, $this->u('awa.ndiaye'), $this->u('koffi.nguessan'));
+        self::assertSame($this->u('koffi.nguessan'), $d->n1);
+        self::assertFalse($this->circuit->estActeurAttendu($d, $this->u('serge.kouadio')));
+        self::assertTrue($this->circuit->estActeurAttendu($d, $this->u('koffi.nguessan')));
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->circuit->changerValidateur($d, $this->u('awa.ndiaye'), $this->u('awa.ndiaye'));
+    }
+
+    public function testPersonneDAutreQueLeDemandeurNeChangeLeValidateur(): void
+    {
+        $d = $this->fed('awa.ndiaye', Demande::BON_COMMANDE, 60000);
+        $this->expectException(\LogicException::class);
+        $this->circuit->changerValidateur($d, $this->u('serge.kouadio'), $this->u('koffi.nguessan'));
     }
 
     public function testLesNotificationsPartentAussiParEmail(): void

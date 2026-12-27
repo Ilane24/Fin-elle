@@ -1,5 +1,7 @@
 # Changement expliqué : comptes responsables, deux espaces de connexion, RAL/HF
 
+> **Ancienne version.** Depuis le document 17 (`17-une-seule-connexion-et-validateur-libre.md`), l'espace responsables n'existe plus. Ce document est gardé pour l'historique du projet.
+
 **Ce que vous avez demandé**
 
 1. Des formulaires différents : d'un côté les **administrateurs et chefs de département** (qui valident les FED), de l'autre les **utilisateurs standards**, avec leur propre connexion et création de compte.

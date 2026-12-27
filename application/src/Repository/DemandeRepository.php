@@ -56,7 +56,7 @@ class DemandeRepository extends ServiceEntityRepository
             ->orderBy('d.creeLe', 'DESC')->addOrderBy('d.id', 'DESC');
 
         if (!in_array($moi->getRole(), Circuit::ROLES_QUI_VOIENT_TOUT, true)) {
-            $condition = 'd.demandeur = :moi OR d.n1 = :moi OR d.n1Absent = :moi'
+            $condition = 'd.demandeur = :moi OR d.n1 = :moi'
                 .' OR EXISTS (SELECT v.id FROM App\\Entity\\Visa v WHERE v.demande = d AND v.signataire = :moi)';
             if ($moi->isFacilities()) {
                 $condition .= ' OR d.debutAchat IS NOT NULL';

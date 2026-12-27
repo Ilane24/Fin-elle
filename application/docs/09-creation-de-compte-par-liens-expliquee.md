@@ -1,5 +1,7 @@
 # Changement expliqué : la création de compte par liens
 
+> **Ancienne version.** Depuis le document 17 (`17-une-seule-connexion-et-validateur-libre.md`), les liens d'inscription n'existent plus. Ce document est gardé pour l'historique du projet.
+
 **Ce que vous avez demandé** : que les comptes se créent **par des liens** : un lien pour les collaborateurs (utilisateurs standards), un autre lien pour les comptes responsables et administrateurs.
 
 ---

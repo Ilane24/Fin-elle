@@ -124,6 +124,7 @@ class DemandeController extends AbstractController
             'peutTirerPdf' => $this->circuit->peutTirerPdf($demande, $utilisateur),
             'responsables' => $this->responsables(),
             'repertoire' => $this->fournisseurs->findActifs(),
+            'validateurs' => $demande->statut === 'attente_n1' && $demande->demandeur === $utilisateur ? $this->utilisateurs->findValidateursPossibles($utilisateur) : [],
         ]);
     }
 
@@ -142,6 +143,7 @@ class DemandeController extends AbstractController
 
         try {
             $message = match ($action) {
+                'changer-validateur' => $this->changerValidateur($demande, $utilisateur, $champ('validateur')),
                 'valider-n1' => $this->executer(fn () => $this->circuit->validerN1($demande, $utilisateur), 'FED validée : votre signature a été apposée.'),
                 'rejeter' => $this->executerAvecMotif($champ('motif'), fn () => $this->circuit->rejeter($demande, $utilisateur, $champ('motif')), 'Demande rejetée : le demandeur est prévenu.'),
                 'valider-raf' => $this->executer(fn () => $this->circuit->validerRaf($demande, $utilisateur, $champ('reserve')), 'Validation (1) enregistrée et signée.'),
@@ -196,7 +198,7 @@ class DemandeController extends AbstractController
     private function formulaire(Request $request, Demande $demande): Response
     {
         $utilisateur = $this->utilisateur();
-        $remplacants = $this->utilisateurs->findRemplacantsPossibles($utilisateur);
+        $validateurs = $this->utilisateurs->findValidateursPossibles($utilisateur);
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
@@ -245,20 +247,11 @@ class DemandeController extends AbstractController
                     $erreurs['fichierProforma'] = $erreurFichier;
                 }
             }
-            $demande->n1Absent = null;
-            if ($utilisateur->getN1() !== null) {
-                $demande->n1 = $utilisateur->getN1();
-            }
-            if ($champ('validateur') !== '') {
-                $choisi = array_filter($remplacants, fn (Utilisateur $r) => (string) $r->getId() === $champ('validateur'));
-                if (!$choisi) {
-                    $erreurs['validateur'] = 'Choisissez un validateur dans la liste.';
-                } else {
-                    $demande->n1 = reset($choisi);
-                    $demande->n1Absent = $utilisateur->getN1();
-                }
-            } elseif ($utilisateur->getN1() === null) {
-                $erreurs['validateur'] = "Vous n'avez pas de N+1 : choisissez la personne qui validera votre FED.";
+            $choisi = $this->choisirValidateur($validateurs, $champ('validateur'));
+            if ($choisi === null) {
+                $erreurs['validateur'] = 'Choisissez dans la liste la personne qui validera votre FED.';
+            } else {
+                $demande->n1 = $choisi;
             }
 
             if (!$erreurs) {
@@ -270,9 +263,8 @@ class DemandeController extends AbstractController
                 }
                 $correction = $demande->id !== null;
                 $this->circuit->soumettre($demande, $utilisateur);
-                $this->journal->noter($correction ? 'FED corrigée et renvoyée au N+1' : 'FED créée et transmise au N+1', $demande->reference);
-                $this->addFlash('success', sprintf('FED %s transmise à %s pour validation%s.', $demande->reference, $demande->n1->getNomComplet(),
-                    $demande->estValideeParRemplacant() ? sprintf(' (en remplacement de %s)', $demande->n1Absent->getNomComplet()) : ''));
+                $this->journal->noter($correction ? 'FED corrigée et renvoyée au validateur' : 'FED créée et transmise au validateur', $demande->reference);
+                $this->addFlash('success', sprintf('FED %s transmise à %s pour validation.', $demande->reference, $demande->n1->getNomComplet()));
 
                 return $this->redirectToRoute('demande', ['id' => $demande->id]);
             }
@@ -284,10 +276,21 @@ class DemandeController extends AbstractController
             'correction' => $demande->id !== null,
             'raf' => $this->responsables()['raf'],
             'cfo' => $this->responsables()['cfo'],
-            'remplacants' => $remplacants,
+            'validateurs' => $validateurs,
             'repertoire' => $this->fournisseurs->findActifs(),
-            'autresUtilisateurs' => $this->utilisateurs->findSansDroitDeRemplacement($utilisateur),
         ]);
+    }
+
+    /** @param Utilisateur[] $validateurs */
+    private function choisirValidateur(array $validateurs, string $id): ?Utilisateur
+    {
+        foreach ($validateurs as $validateur) {
+            if ((string) $validateur->getId() === $id) {
+                return $validateur;
+            }
+        }
+
+        return null;
     }
 
     private function executer(callable $action, string $message): string
@@ -318,6 +321,17 @@ class DemandeController extends AbstractController
         $this->circuit->validerCfo($d, $cfo, $proforma, $montant, $reserve);
 
         return $d->estMenue() ? 'FED validée : la fiche de menues dépenses est transmise au RAL/HF.' : 'FED validée : le bon de commande est à établir par la Comptabilité.';
+    }
+
+    private function changerValidateur(Demande $d, Utilisateur $demandeur, string $id): string
+    {
+        $nouveau = $this->choisirValidateur($this->utilisateurs->findValidateursPossibles($demandeur), $id);
+        if ($nouveau === null) {
+            throw new \InvalidArgumentException('Choisissez dans la liste la personne qui validera votre FED.');
+        }
+        $this->circuit->changerValidateur($d, $demandeur, $nouveau);
+
+        return sprintf('Validateur changé : la FED est maintenant chez %s.', $nouveau->getNomComplet());
     }
 
     private function delivrerBc(Request $request, Demande $d, Utilisateur $compta): string

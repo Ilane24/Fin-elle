@@ -31,7 +31,7 @@
         </div>
         <div class="fiche-sign">
             {% if acteur and d.statut == 'attente_n1' %}
-                <h3>Votre validation ({{ d.estValideeParRemplacant ? 'en remplacement de ' ~ d.n1Absent.nomComplet : 'N+1' }}) *</h3>
+                <h3>Votre validation (Manager) *</h3>
                 <div class="level-form">
                     <div class="sign-box">Votre signature enregistrée sera apposée ici</div>
                     <form method="post" action="{{ path('demande_action', {id: d.id, action: 'valider-n1'}) }}">
@@ -47,8 +47,17 @@
                 {% else %}
                     {{ m.signature(visas.n1 ?? null, 'En attente de ' ~ d.n1.nomComplet, integrite.n1 ?? false) }}
                 {% endif %}
-                {% if d.estValideeParRemplacant %}
-                    <div class="sign-meta">En remplacement de {{ d.n1Absent.nomComplet }} (N+1 absent)</div>
+                {% if validateurs %}
+                    <form method="post" action="{{ path('demande_action', {id: d.id, action: 'changer-validateur'}) }}" class="changer-validateur">
+                        <input type="hidden" name="_token" value="{{ jeton }}">
+                        <details>
+                            <summary>Changer de validateur</summary>
+                            <div class="pile-validateur">
+                                {% include 'demande/_choix_validateur.html.twig' %}
+                                <button class="btn btn-ghost btn-petit">Confier la FED à cette personne</button>
+                            </div>
+                        </details>
+                    </form>
                 {% endif %}
             {% endif %}
         </div>

@@ -19,12 +19,11 @@ use Symfony\Component\Routing\Attribute\Route;
 class UtilisateurController extends AbstractController
 {
     #[Route('/utilisateurs', name: 'utilisateurs')]
-    public function index(UtilisateurRepository $utilisateurs, #[Autowire('%env(APP_CLE_RESPONSABLES)%')] string $cle): Response
+    public function index(UtilisateurRepository $utilisateurs): Response
     {
         return $this->render('utilisateur/index.html.twig', [
             'utilisateurs' => $utilisateurs->findBy(['enAttenteValidation' => false], ['nom' => 'ASC']),
             'enAttente' => $utilisateurs->findBy(['enAttenteValidation' => true], ['creeLe' => 'ASC']),
-            'cle' => $cle,
         ]);
     }
 
@@ -210,6 +209,8 @@ class UtilisateurController extends AbstractController
             }
 
             if (!$erreurs) {
+                $ancienN1 = $utilisateur->getN1();
+                $etaitActif = $utilisateur->isActif();
                 if ($utilisateur->estResponsable() && !$resteResponsable) {
                     $utilisateur->getDepartement()->setResponsable(null);
                 }
@@ -229,7 +230,10 @@ class UtilisateurController extends AbstractController
 
                 $em->flush();
                 $journal->noter('Modification du compte utilisateur', $utilisateur->getEmail());
-                $circuit->reattribuerN1([$utilisateur], $this->getUser());
+                $circuit->reattribuerN1([$utilisateur], $ancienN1, $this->getUser());
+                if ($etaitActif && !$utilisateur->isActif() && $circuit->prevenirDepartDuValidateur($utilisateur, $this->getUser()) > 0) {
+                    $this->addFlash('info', sprintf('Des FED attendaient la validation de %s : leurs demandeurs sont prévenus et doivent choisir un autre validateur.', $utilisateur->getNomComplet()));
+                }
                 $this->addFlash('success', sprintf('Le compte de %s a été mis à jour.', $utilisateur->getNomComplet()));
 
                 return $this->redirectToRoute('utilisateurs');

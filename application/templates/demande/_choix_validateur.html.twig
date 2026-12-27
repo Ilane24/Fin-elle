@@ -1,0 +1,12 @@
+<label for="validateur" class="petit muted">Validateur de la FED *</label>
+<input type="search" class="input" id="rechercheValidateur" placeholder="Rechercher : nom, fonction, département…" autocomplete="off" aria-label="Rechercher un validateur">
+<span class="aide" id="resultatRecherche" aria-live="polite"></span>
+<select class="input" id="validateur" name="validateur" required>
+    <option value="" data-nom="à choisir" {{ d.validateur is null ? 'selected' }}>— Choisissez la personne qui validera la FED —</option>
+    <optgroup label="Tous les utilisateurs">
+        {% for v in validateurs %}
+            <option value="{{ v.id }}" data-nom="{{ v.nomComplet }}" {{ d.validateur == v ? 'selected' }}>{{ v.nomComplet }} – {{ v.fonction }} ({{ v.departement }}){{ v == app.user.n1 ? ' – mon N+1' }}</option>
+        {% endfor %}
+    </optgroup>
+</select>
+<span class="aide">N'importe quel utilisateur peut valider{{ app.user.n1 ? ' : votre N+1 est proposé par défaut, choisissez une autre personne s\'il est absent ou a quitté son poste' }}. Vous ne pouvez pas valider votre propre FED.</span>
