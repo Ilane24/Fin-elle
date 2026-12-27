@@ -15,6 +15,8 @@ class DemandeRepository extends ServiceEntityRepository
 {
     public const PAR_PAGE = 25;
 
+    private const CHAMPS_NUMEROTES = ['reference', 'bcNumero'];
+
     private const STATUTS_PAR_ROLE = [
         'ROLE_RAF' => ['attente_raf', 'md_raf'],
         'ROLE_CFO' => ['attente_cfo', 'md_dc'],
@@ -66,7 +68,7 @@ class DemandeRepository extends ServiceEntityRepository
 
         if (($filtres['q'] ?? '') !== '') {
             $requete->andWhere('d.reference LIKE :q OR d.objet LIKE :q OR dem.nom LIKE :q OR dem.prenom LIKE :q')
-                ->setParameter('q', '%'.$filtres['q'].'%');
+                ->setParameter('q', '%'.addcslashes(mb_substr($filtres['q'], 0, 100), '%_\\').'%');
         }
         if (($filtres['statut'] ?? '') !== '') {
             $requete->andWhere('d.statut = :statut')->setParameter('statut', $filtres['statut']);
@@ -77,8 +79,8 @@ class DemandeRepository extends ServiceEntityRepository
         if (($filtres['departement'] ?? '') !== '') {
             $requete->andWhere('dep.id = :departement')->setParameter('departement', (int) $filtres['departement']);
         }
-        if (preg_match('/^\\d{4}-\\d{2}$/', $filtres['mois'] ?? '')) {
-            $debut = new \DateTimeImmutable($filtres['mois'].'-01 00:00:00');
+        $debut = preg_match('/^\\d{4}-(0[1-9]|1[0-2])$/', $filtres['mois'] ?? '') ? new \DateTimeImmutable($filtres['mois'].'-01 00:00:00') : null;
+        if ($debut !== null) {
             $requete->andWhere('d.creeLe >= :debut AND d.creeLe < :fin')
                 ->setParameter('debut', $debut)
                 ->setParameter('fin', $debut->modify('+1 month'));
@@ -128,6 +130,10 @@ class DemandeRepository extends ServiceEntityRepository
 
     private function compterCommencantPar(string $champ, string $debut): int
     {
+        if (!in_array($champ, self::CHAMPS_NUMEROTES, true)) {
+            throw new \InvalidArgumentException('Champ non autorisé.');
+        }
+
         return (int) $this->createQueryBuilder('d')
             ->select('COUNT(d.id)')
             ->where("d.$champ LIKE :debut")

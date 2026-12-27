@@ -127,4 +127,44 @@ class PagesTest extends WebTestCase
         $client->request('GET', '/demandes');
         self::assertResponseRedirects('/connexion?expiree=1');
     }
+
+    public function testLesInjectionsSqlSontNeutralisees(): void
+    {
+        $client = static::createClient();
+        $this->connecter($client, 'awa.ndiaye');
+        $attaques = ["' OR '1'='1", "%' OR 1=1 -- ", "'; DROP TABLE demande; --", '" OR ""="', "' UNION SELECT email, mot_de_passe FROM utilisateur -- "];
+
+        foreach ($attaques as $attaque) {
+            $client->request('GET', '/demandes', ['q' => $attaque]);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorCount(0, '#tableDemandes tbody a.ref', 'La recherche « '.$attaque.' » ne doit rien renvoyer.');
+
+            $client->request('GET', '/historique', ['q' => $attaque, 'statut' => $attaque, 'type' => $attaque, 'departement' => $attaque, 'mois' => $attaque]);
+            self::assertResponseIsSuccessful();
+        }
+
+        $client->request('GET', '/demandes', ['q' => '%']);
+        self::assertSelectorCount(0, '#tableDemandes tbody a.ref', 'Le caractère % est cherché tel quel, ce n\'est pas un joker.');
+        $client->request('GET', '/historique', ['mois' => '2026-13']);
+        self::assertResponseIsSuccessful('Un mois impossible est ignoré au lieu de provoquer une erreur.');
+
+        self::assertGreaterThan(0, self::getContainer()->get('doctrine')->getConnection()->fetchOne('SELECT COUNT(*) FROM demande'), 'La table demande existe toujours.');
+    }
+
+    public function testUneInjectionSqlALaConnexionEchoue(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/connexion');
+        $client->submit($crawler->selectButton('Se connecter')->form(['email' => "admin@cofina-demo.com' OR '1'='1' -- ", 'motDePasse' => "' OR '1'='1"]));
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert-error', 'E-mail ou mot de passe incorrect.');
+    }
+
+    public function testLesEntetesDeSecuriteSontEnvoyes(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/connexion');
+        self::assertResponseHeaderSame('X-Frame-Options', 'DENY');
+        self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
+    }
 }
