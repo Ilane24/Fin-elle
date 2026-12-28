@@ -10,7 +10,7 @@ class PagesTest extends WebTestCase
 {
     private function connecter($client, string $identifiant): void
     {
-        $client->loginUser(self::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => $identifiant.'@cofina-demo.com']));
+        $client->loginUser(self::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => $identifiant.'@cofinacorp.com']));
     }
 
     public function testUnVisiteurEstRenvoyeVersLaConnexion(): void
@@ -42,9 +42,9 @@ class PagesTest extends WebTestCase
         $hasher = self::getContainer()->get('security.user_password_hasher');
 
         $nouveau = (new \App\Entity\Utilisateur())
-            ->setEmail('nouvelle.recrue@cofina-demo.com')->setPrenom('Nouvelle')->setNom('Recrue')
+            ->setEmail('nouvelle.recrue@cofinacorp.com')->setPrenom('Nouvelle')->setNom('Recrue')
             ->setFonction('Assistante')->setRole('ROLE_DEMANDEUR')
-            ->setDepartement($utilisateurs->findOneBy(['email' => 'awa.ndiaye@cofina-demo.com'])->getDepartement())
+            ->setDepartement($utilisateurs->findOneBy(['email' => 'awa.ndiaye@cofinacorp.com'])->getDepartement())
             ->setMotDePasseProvisoire(true);
         $nouveau->setMotDePasse($hasher->hashPassword($nouveau, 'Provisoire1'));
         $em->persist($nouveau);
@@ -108,7 +108,7 @@ class PagesTest extends WebTestCase
         $client = static::createClient();
         for ($i = 0; $i < 6; ++$i) {
             $crawler = $client->request('GET', '/connexion');
-            $client->submit($crawler->selectButton('Se connecter')->form(['email' => 'paul.yao@cofina-demo.com', 'motDePasse' => 'mauvais'.$i]));
+            $client->submit($crawler->selectButton('Se connecter')->form(['email' => 'paul.yao@cofinacorp.com', 'motDePasse' => 'mauvais'.$i]));
             $client->followRedirect();
         }
         self::assertSelectorTextContains('.alert-error', 'Trop de tentatives');
@@ -155,7 +155,7 @@ class PagesTest extends WebTestCase
     {
         $client = static::createClient();
         $crawler = $client->request('GET', '/connexion');
-        $client->submit($crawler->selectButton('Se connecter')->form(['email' => "admin@cofina-demo.com' OR '1'='1' -- ", 'motDePasse' => "' OR '1'='1"]));
+        $client->submit($crawler->selectButton('Se connecter')->form(['email' => "admin@cofinacorp.com' OR '1'='1' -- ", 'motDePasse' => "' OR '1'='1"]));
         $client->followRedirect();
         self::assertSelectorTextContains('.alert-error', 'E-mail ou mot de passe incorrect.');
     }

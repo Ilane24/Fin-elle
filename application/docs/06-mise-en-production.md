@@ -58,11 +58,11 @@ APP_ENV=prod
 APP_DEBUG=0
 APP_SECRET=coller_ici_la_premiere_valeur
 DATABASE_URL="mysql://finelle:MotDePasseSolide@127.0.0.1:3306/finelle?serverVersion=8.0.32&charset=utf8mb4"
-APP_DOMAINE_EMAIL=cofina.ci
+APP_DOMAINE_EMAIL=cofinacorp.com
 APP_SIGNATURE_KEY=coller_ici_la_seconde_valeur
 APP_URL=https://finelle.cofina.local
 MAILER_DSN=null://null
-MAILER_FROM=noreply-finelle@cofina.ci
+MAILER_FROM=noreply-finelle@cofinacorp.com
 ```
 
 | Ligne | Explication |
@@ -71,7 +71,7 @@ MAILER_FROM=noreply-finelle@cofina.ci
 | `APP_DEBUG=0` | Pas de détails techniques affichés en cas d'erreur |
 | `APP_SECRET` | Sert à protéger les sessions et les jetons des formulaires |
 | `DATABASE_URL` | Utilisateur MySQL, mot de passe, adresse, port (3306 en général, 8889 seulement sous MAMP) et nom de la base |
-| `APP_DOMAINE_EMAIL` | Seules les adresses `@cofina.ci` pourront créer un compte (mettre le vrai domaine) |
+| `APP_DOMAINE_EMAIL` | Seules les adresses `@cofinacorp.com` pourront créer un compte (mettre le vrai domaine) |
 | `APP_SIGNATURE_KEY` | La clé qui chiffre les signatures |
 | `APP_URL` | L'adresse du site, utilisée dans les e-mails (bouton « Ouvrir dans Fin'Elle ») |
 | `MAILER_DSN`, `MAILER_FROM` | Le serveur de messagerie et l'adresse d'expédition des e-mails. Tant que `MAILER_DSN=null://null`, aucun e-mail ne part (les notifications restent dans la cloche). **Voir `15-serveur-de-messagerie.md`** |
@@ -156,7 +156,7 @@ Un collaborateur dont le département n'a pas de responsable ne peut pas encore 
 
 - Les rappels du délai d'achat sont vérifiés **automatiquement** toutes les 15 minutes pendant que le site est utilisé.
 - Pour qu'ils partent aussi la nuit et le week-end, programmez `php bin/console app:rappels-achats` **toutes les heures** (Planificateur de tâches Windows ou cron Linux) : voir `15-serveur-de-messagerie.md`, partie 4.
-- Pour les e-mails, suivez `15-serveur-de-messagerie.md`, puis testez avec `php bin/console mailer:test votre.adresse@cofina.ci`.
+- Pour les e-mails, suivez `15-serveur-de-messagerie.md`, puis testez avec `php bin/console mailer:test votre.adresse@cofinacorp.com`.
 
 ---
 

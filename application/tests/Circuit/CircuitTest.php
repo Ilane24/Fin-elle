@@ -31,7 +31,7 @@ class CircuitTest extends KernelTestCase
 
     private function u(string $identifiant): Utilisateur
     {
-        return self::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => $identifiant.'@cofina-demo.com']);
+        return self::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => $identifiant.'@cofinacorp.com']);
     }
 
     private function fed(string $demandeur, string $type, int $montant, ?string $validateur = null): Demande
@@ -105,7 +105,7 @@ class CircuitTest extends KernelTestCase
         self::assertSame('bc_achat', $d->statut);
         self::assertSame(400000, $d->bcTotal);
         self::assertMatchesRegularExpression('/^BC-\d{4}-\d{4}$/', $d->bcNumero);
-        self::assertSame('paul.yao@cofina-demo.com', $d->bcDelivrePar->getEmail());
+        self::assertSame('paul.yao@cofinacorp.com', $d->bcDelivrePar->getEmail());
         self::assertNotNull($d->bcDelivreLe);
         self::assertNull($this->visa($d, 'bc'), 'La Comptabilité délivre le bon de commande sans le signer.');
 
@@ -204,7 +204,7 @@ class CircuitTest extends KernelTestCase
         $this->fed('fatou.diallo', Demande::BON_COMMANDE, 50000);
         self::assertEmailCount(1);
         $email = self::getMailerMessage();
-        self::assertEmailAddressContains($email, 'To', 'serge.kouadio@cofina-demo.com');
+        self::assertEmailAddressContains($email, 'To', 'serge.kouadio@cofinacorp.com');
         self::assertEmailHtmlBodyContains($email, 'vous a transmis la FED');
     }
 

@@ -11,7 +11,7 @@ parameters:
     # (par exemple un ancien fichier .env), l'application démarre quand même avec ces valeurs.
     env(APP_URL): 'http://localhost:8000'
     env(MAILER_DSN): 'null://null'
-    env(MAILER_FROM): 'noreply-finelle@cofina-demo.com'
+    env(MAILER_FROM): 'noreply-finelle@cofinacorp.com'
     env(APP_INACTIVITE_MINUTES): '30'
 
 services:

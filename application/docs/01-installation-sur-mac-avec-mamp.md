@@ -166,7 +166,7 @@ composer start
 
 C'est l'équivalent de `npm run start` : la commande lance `php -S localhost:8000 -t public`, le petit serveur web intégré à PHP. Vous pouvez aussi taper cette commande directement.
 
-Ouvrez <http://localhost:8000> dans votre navigateur et connectez-vous, par exemple avec `fatou.diallo@cofina-demo.com` / `demo2026`.
+Ouvrez <http://localhost:8000> dans votre navigateur et connectez-vous, par exemple avec `fatou.diallo@cofinacorp.com` / `demo2026`.
 
 Pour essayer le circuit, connectez-vous tour à tour avec les comptes du tableau « Les données de démonstration » de `docs/05-circuit-complet-explique.md` (partie 7) : `serge.kouadio` (N+1), `carine.toro` (RAL/HF), `regis.kouame` (CFO), `mariam.bamba` (DG), `paul.yao` (Comptabilité), `koffi.nguessan` (Facilities). Le mot de passe est toujours `demo2026`.
 

@@ -107,7 +107,7 @@ Il y a un endroit où un **nom de colonne** change (pour numéroter les FED et l
 
 ### Et la connexion ?
 
-L'e-mail tapé à la connexion est cherché par Symfony avec un paramètre lui aussi (`providers` dans `security.yaml`). Taper `admin@cofina-demo.com' OR '1'='1' --` donne simplement « E-mail ou mot de passe incorrect ».
+L'e-mail tapé à la connexion est cherché par Symfony avec un paramètre lui aussi (`providers` dans `security.yaml`). Taper `admin@cofinacorp.com' OR '1'='1' --` donne simplement « E-mail ou mot de passe incorrect ».
 
 ### Les tests qui le prouvent
 

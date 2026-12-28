@@ -277,7 +277,7 @@ La validation (`validerN1()`) écrit « Validée par … en remplacement de … 
 
 ## 7. Données de démonstration
 
-Nouvelle demande **FED-2026-0007** : Aïcha Traoré (CREDIT) commande des cartouches d'encre ; son N+1 Adama Sanogo est en congé, la validation est confiée à **Aminata Koné** (`aminata.kone@cofina-demo.com` / `demo2026`).
+Nouvelle demande **FED-2026-0007** : Aïcha Traoré (CREDIT) commande des cartouches d'encre ; son N+1 Adama Sanogo est en congé, la validation est confiée à **Aminata Koné** (`aminata.kone@cofinacorp.com` / `demo2026`).
 
 ---
 

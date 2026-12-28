@@ -44,7 +44,7 @@ Le chef se connecte (espace responsables OU collaborateurs)
 
 Voir le fichier **`COMPTE-ADMIN-PAR-DEFAUT.txt`** à la racine de l'application.
 
-- Sur le Mac, après `composer base` : `admin@cofina-demo.com` / `Admin2026`.
+- Sur le Mac, après `composer base` : `admin@cofinacorp.com` / `Admin2026`.
 - En production : `php bin/console app:creer-admin --par-defaut` crée `admin@<votre domaine>` / `Admin2026`.
 
 Dans les deux cas le mot de passe est **provisoire** : à la première connexion, le site oblige à le remplacer. C'est ce qui rend acceptable un mot de passe connu de tous : il ne sert qu'une fois.

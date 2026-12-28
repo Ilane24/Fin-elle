@@ -17,7 +17,7 @@ Ce document reprend **tout le code ajouté à l'étape 3**, avec ses explication
 1. Récupérez la nouvelle version (ZIP ou `git pull`).
 2. Tapez `composer install`, puis `php bin/console doctrine:migrations:migrate` (ou `composer base` pour repartir de données de démonstration propres).
 3. Lancez `composer start`.
-4. Connectez-vous, par exemple avec `fatou.diallo@cofina-demo.com` / `demo2026`. L'administratrice est `mireille.gbagbo@cofina-demo.com`.
+4. Connectez-vous, par exemple avec `fatou.diallo@cofinacorp.com` / `demo2026`. L'administratrice est `mireille.gbagbo@cofinacorp.com`.
 
 **Sommaire**
 
@@ -390,7 +390,7 @@ Les points importants :
 
 - `$request->request->all()` récupère tout ce que le formulaire a envoyé, sous forme de tableau. On le renvoie au gabarit (`saisie`) pour **pré-remplir les champs** en cas d'erreur : la personne n'a pas à tout retaper.
 - `$champ = fn (string $nom): string => trim(...)` est une **fonction fléchée** : une petite fonction rangée dans une variable. `$champ('nom')` renvoie la valeur du champ `nom`, nettoyée des espaces avant et après.
-- `#[Autowire('%env(APP_DOMAINE_EMAIL)%')] string $domaine` lit la variable `APP_DOMAINE_EMAIL` du fichier `.env` (`cofina-demo.com`). Le domaine autorisé n'est donc pas écrit en dur dans le code : on le changera dans `.env` pour le vrai domaine de l'entreprise.
+- `#[Autowire('%env(APP_DOMAINE_EMAIL)%')] string $domaine` lit la variable `APP_DOMAINE_EMAIL` du fichier `.env` (`cofinacorp.com`). Le domaine autorisé n'est donc pas écrit en dur dans le code : on le changera dans `.env` pour le vrai domaine de l'entreprise.
 - **Le contrôle du N+1 est refait côté serveur** : il doit exister, appartenir au département choisi, et être un responsable (pas un simple demandeur). Le filtrage des listes en JavaScript ne sert qu'au confort : n'importe qui peut modifier une page dans son navigateur. **La règle de sécurité est toujours vérifiée par le serveur.**
 - `preg_match('/^(?=.*\d).{8,}$/', ...)` vérifie le mot de passe : au moins 8 caractères (`.{8,}`), dont au moins un chiffre (`(?=.*\d)`).
 - `$hasher->hashPassword(...)` chiffre le mot de passe avant de l'enregistrer.

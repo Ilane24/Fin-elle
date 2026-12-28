@@ -639,7 +639,7 @@ class AppFixtures extends Fixture
             $utilisateur
                 ->setPrenom($prenom)
                 ->setNom($nom)
-                ->setEmail($identifiant.'@cofina-demo.com')
+                ->setEmail($identifiant.'@cofinacorp.com')
                 ->setFonction($fonction)
                 ->setDepartement($departements[$departement])
                 ->setRole($role)

@@ -12,11 +12,11 @@ Envoyez-leur ce message (à adapter) :
 
 > Bonjour,
 >
-> Nous mettons en service l'application interne **Fin'Elle** (circuit des dépenses), hébergée sur le serveur `<nom ou adresse du serveur>`. Elle doit envoyer des **e-mails de notification automatiques** aux collaborateurs (adresses `@cofina.ci`).
+> Nous mettons en service l'application interne **Fin'Elle** (circuit des dépenses), hébergée sur le serveur `<nom ou adresse du serveur>`. Elle doit envoyer des **e-mails de notification automatiques** aux collaborateurs (adresses `@cofinacorp.com`).
 >
 > Pourriez-vous nous fournir :
 >
-> 1. une **adresse d'expédition** dédiée, par exemple `noreply-finelle@cofina.ci` (une boîte partagée ou un compte de service) ;
+> 1. une **adresse d'expédition** dédiée, par exemple `noreply-finelle@cofinacorp.com` (une boîte partagée ou un compte de service) ;
 > 2. les **paramètres SMTP** : nom du serveur, port (587 ou 465 en général, parfois 25), type de chiffrement (STARTTLS ou SSL/TLS) ;
 > 3. l'**identifiant et le mot de passe** de ce compte, **ou** l'autorisation d'envoyer sans mot de passe depuis l'adresse IP du serveur Fin'Elle (« relais SMTP ») ;
 > 4. si la messagerie est **Microsoft 365 / Outlook** : l'activation de « SMTP authentifié » (SMTP AUTH) pour ce compte.
@@ -28,7 +28,7 @@ Les quatre cas les plus courants :
 | Messagerie de l'entreprise | Serveur | Port | Remarque |
 |---|---|---|---|
 | **Microsoft 365 / Outlook en ligne** | `smtp.office365.com` | 587 | Le service informatique doit activer « SMTP AUTH » pour le compte d'envoi |
-| **Exchange interne** | le nom donné par l'informatique (ex. `mail.cofina.ci`) | 587 ou 25 | Souvent en « relais » : pas de mot de passe, le serveur Fin'Elle est autorisé par son adresse IP |
+| **Exchange interne** | le nom donné par l'informatique (ex. `mail.cofinacorp.com`) | 587 ou 25 | Souvent en « relais » : pas de mot de passe, le serveur Fin'Elle est autorisé par son adresse IP |
 | **Google Workspace (Gmail pro)** | `smtp.gmail.com` | 587 | Utiliser un « mot de passe d'application » créé pour le compte d'envoi |
 | **Hébergeur (OVH, etc.)** | `ssl0.ovh.net` (ex.) | 465 | Identifiants de la boîte d'envoi |
 
@@ -40,7 +40,7 @@ Sur le serveur, dans le dossier de l'application, ajoutez ces lignes au fichier 
 
 ```dotenv
 MAILER_DSN=smtp://IDENTIFIANT:MOT_DE_PASSE@SERVEUR:PORT
-MAILER_FROM=noreply-finelle@cofina.ci
+MAILER_FROM=noreply-finelle@cofinacorp.com
 APP_URL=https://finelle.cofina.local
 ```
 
@@ -54,13 +54,13 @@ APP_URL=https://finelle.cofina.local
 
 ```dotenv
 # Microsoft 365
-MAILER_DSN=smtp://noreply-finelle%40cofina.ci:MotDePasse@smtp.office365.com:587
+MAILER_DSN=smtp://noreply-finelle%40cofinacorp.com:MotDePasse@smtp.office365.com:587
 
 # Exchange interne en relais (sans mot de passe)
-MAILER_DSN=smtp://mail.cofina.ci:25
+MAILER_DSN=smtp://mail.cofinacorp.com:25
 
 # Hébergeur en SSL (port 465)
-MAILER_DSN=smtps://noreply-finelle%40cofina.ci:MotDePasse@ssl0.ovh.net:465
+MAILER_DSN=smtps://noreply-finelle%40cofinacorp.com:MotDePasse@ssl0.ovh.net:465
 ```
 
 **Attention aux caractères spéciaux** dans l'identifiant et le mot de passe : ils doivent être « encodés ».
@@ -73,7 +73,7 @@ MAILER_DSN=smtps://noreply-finelle%40cofina.ci:MotDePasse@ssl0.ovh.net:465
 | `#` | `%23` |
 | `%` | `%25` |
 
-Exemple : l'identifiant `noreply-finelle@cofina.ci` s'écrit `noreply-finelle%40cofina.ci`.
+Exemple : l'identifiant `noreply-finelle@cofinacorp.com` s'écrit `noreply-finelle%40cofinacorp.com`.
 
 Puis videz le cache :
 
@@ -86,7 +86,7 @@ php bin/console cache:clear
 ## 3. Tester
 
 ```bash
-php bin/console mailer:test votre.adresse@cofina.ci
+php bin/console mailer:test votre.adresse@cofinacorp.com
 ```
 
 - **Vous recevez l'e-mail** : c'est branché, Fin'Elle enverra ses notifications.

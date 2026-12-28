@@ -52,7 +52,7 @@ class AppFixtures extends Fixture
         ['aicha.traore', 'Aïcha', 'Traoré', 'Analyste crédit', 'CREDIT', 'ROLE_DEMANDEUR', false, null, null],
     ];
 
-    public const ADMIN_PAR_DEFAUT = ['admin@cofina-demo.com', CreerAdminCommand::MOT_DE_PASSE_PAR_DEFAUT];
+    public const ADMIN_PAR_DEFAUT = ['admin@cofinacorp.com', CreerAdminCommand::MOT_DE_PASSE_PAR_DEFAUT];
 
     private const FOURNISSEURS = [
         ['Bureau Vallée CI', 'fournisseur', 'Fournitures de bureau', '+225 27 22 44 10 10', 'contact@bureauvallee.ci', 'ABIDJAN, Cocody'],
@@ -88,7 +88,7 @@ class AppFixtures extends Fixture
             $utilisateur
                 ->setPrenom($prenom)
                 ->setNom($nom)
-                ->setEmail($identifiant.'@cofina-demo.com')
+                ->setEmail($identifiant.'@cofinacorp.com')
                 ->setFonction($fonction)
                 ->setDepartement($departements[$departement])
                 ->setRole($role)

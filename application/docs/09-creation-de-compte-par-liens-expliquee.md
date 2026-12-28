@@ -599,7 +599,7 @@ Ce qu'il fait exactement : il sélectionne le texte du champ, le copie dans le p
 
 - Le lien collaborateurs (`/inscription`) fonctionne exactement comme avant.
 - L'administrateur peut toujours créer un compte lui-même (« Nouveau compte », avec mot de passe provisoire) : utile pour quelqu'un qui n'arrive pas à s'inscrire.
-- La commande `app:creer-admin` et le compte par défaut `admin@cofina-demo.com` restent disponibles.
+- La commande `app:creer-admin` et le compte par défaut `admin@cofinacorp.com` restent disponibles.
 
 ---
 

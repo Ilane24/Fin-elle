@@ -40,9 +40,9 @@ Une seule page de connexion pour tout le monde : <http://localhost:8000/connexio
 
 Il n'y a pas de page d'inscription : **seul un administrateur crée les comptes** (Administration › Utilisateurs › Nouveau compte), avec un mot de passe par défaut. À sa première connexion, la personne choisit son mot de passe, puis enregistre sa signature, avant d'accéder à la plateforme.
 
-**Compte administrateur par défaut** : voir `COMPTE-ADMIN-PAR-DEFAUT.txt` (`admin@cofina-demo.com` / `Admin2026`, à changer à la première connexion).
+**Compte administrateur par défaut** : voir `COMPTE-ADMIN-PAR-DEFAUT.txt` (`admin@cofinacorp.com` / `Admin2026`, à changer à la première connexion).
 
-Comptes de démonstration : `prenom.nom@cofina-demo.com`, mot de passe `demo2026` (par exemple `fatou.diallo@cofina-demo.com`). L'administratrice est `mireille.gbagbo@cofina-demo.com`. Les comptes de démonstration ont déjà une signature ; un compte créé par l'administrateur enregistre la sienne à la première connexion.
+Comptes de démonstration : `prenom.nom@cofinacorp.com`, mot de passe `demo2026` (par exemple `fatou.diallo@cofinacorp.com`). L'administratrice est `mireille.gbagbo@cofinacorp.com`. Les comptes de démonstration ont déjà une signature ; un compte créé par l'administrateur enregistre la sienne à la première connexion.
 
 | Compte | Département | Rôle dans le circuit |
 |---|---|---|

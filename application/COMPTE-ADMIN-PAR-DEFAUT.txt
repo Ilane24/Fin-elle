@@ -11,7 +11,7 @@ DG, Comptabilité) et des autres administrateurs.
 ----------------------------------------------------------------
 
    Adresse   : http://localhost:8000/connexion
-   E-mail    : admin@cofina-demo.com
+   E-mail    : admin@cofinacorp.com
    Mot de passe provisoire : Admin2026
 
 ----------------------------------------------------------------
@@ -25,7 +25,7 @@ DG, Comptabilité) et des autres administrateurs.
 
    Adresse   : http://<adresse du site>/connexion
    E-mail    : admin@<domaine de APP_DOMAINE_EMAIL>
-               (exemple : admin@cofina.ci)
+               (exemple : admin@cofinacorp.com)
    Mot de passe provisoire : Admin2026
 
 ----------------------------------------------------------------
