@@ -7,6 +7,7 @@ use App\Repository\DepartementRepository;
 use App\Repository\UtilisateurRepository;
 use App\Service\Circuit;
 use App\Service\Journal;
+use App\Service\Notificateur;
 use App\Service\Responsables;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -68,7 +69,7 @@ class UtilisateurController extends AbstractController
         DepartementRepository $departements,
         UserPasswordHasherInterface $hasher,
         EntityManagerInterface $em,
-        Responsables $responsables,
+        Notificateur $notificateur,
         Journal $journal,
         #[Autowire('%env(APP_DOMAINE_EMAIL)%')] string $domaine,
     ): Response {
@@ -79,8 +80,6 @@ class UtilisateurController extends AbstractController
             $champ = fn (string $nom): string => trim((string) ($saisie[$nom] ?? ''));
             $email = mb_strtolower($champ('email'));
             $departement = $departements->find((int) $champ('departement'));
-            $estResponsable = isset($saisie['responsable']);
-            $n1 = $champ('n1') !== '' ? $utilisateurs->find((int) $champ('n1')) : null;
 
             if (!$this->isCsrfTokenValid('utilisateur_nouveau', $champ('_token'))) {
                 $erreurs['formulaire'] = 'Le formulaire a expiré. Recommencez.';
@@ -123,13 +122,10 @@ class UtilisateurController extends AbstractController
                     $utilisateur->ouvrirCompteMenuesDepenses($utilisateurs->prochainNumeroCompteMd());
                 }
                 $em->persist($utilisateur);
-                $em->flush();
-
-                if ($estResponsable) {
-                    $responsables->designer($departement, $utilisateur, $this->getUser());
-                    $utilisateur->setN1DuResponsable($n1);
-                    $em->flush();
+                if ($utilisateur->hasCompteMenuesDepenses()) {
+                    $notificateur->notifierUtilisateur($utilisateur, $this->messageCompteMd($utilisateur));
                 }
+                $em->flush();
                 $journal->noter('Création d\'un compte par l\'administrateur', $email);
 
                 return $this->render('utilisateur/identifiants.html.twig', ['u' => $utilisateur, 'motDePasse' => $motDePasse, 'nouveau' => true]);
@@ -141,7 +137,6 @@ class UtilisateurController extends AbstractController
             'erreurs' => $erreurs,
             'roles' => Utilisateur::ROLES,
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
-            'responsables' => $utilisateurs->findResponsables(),
             'domaine' => $domaine,
             'motDePasseSuggere' => $saisie['motDePasse'] ?? $this->motDePasseProvisoire(),
         ]);
@@ -178,13 +173,13 @@ class UtilisateurController extends AbstractController
         EntityManagerInterface $em,
         Journal $journal,
         Circuit $circuit,
+        Notificateur $notificateur,
     ): Response {
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
             $champ = fn (string $nom): string => trim((string) $request->request->get($nom, ''));
             $departement = $departements->find((int) $champ('departement'));
-            $n1 = $champ('n1') !== '' ? $utilisateurs->find((int) $champ('n1')) : null;
             $resteResponsable = $utilisateur->estResponsable() && $departement === $utilisateur->getDepartement();
 
             if (!$this->isCsrfTokenValid('utilisateur'.$utilisateur->getId(), $champ('_token'))) {
@@ -201,9 +196,6 @@ class UtilisateurController extends AbstractController
             if ($departement === null) {
                 $erreurs['departement'] = 'Choisissez un département.';
             }
-            if ($resteResponsable && $n1 === $utilisateur) {
-                $erreurs['n1'] = 'Un responsable ne peut pas être son propre N+1.';
-            }
             if ($utilisateur === $this->getUser() && ($champ('role') !== 'ROLE_ADMIN' || !$request->request->has('actif'))) {
                 $erreurs['role'] = 'Vous ne pouvez pas retirer vos propres droits d\'administrateur ni désactiver votre compte.';
             }
@@ -217,13 +209,14 @@ class UtilisateurController extends AbstractController
                 $utilisateur->setFonction($champ('fonction'))
                     ->setRole($champ('role'))
                     ->setDepartement($departement)
-                    ->setN1DuResponsable($resteResponsable ? $n1 : null)
                     ->setActif($request->request->has('actif'))
                     ->setFacilities($request->request->has('facilities'))
                     ->setAccesRepertoire($request->request->has('accesRepertoire'));
 
                 if ($request->request->has('compteMenuesDepenses') && !$utilisateur->hasCompteMenuesDepenses()) {
                     $utilisateur->ouvrirCompteMenuesDepenses($utilisateur->getNumeroCompteMd() ?? $utilisateurs->prochainNumeroCompteMd());
+                    $notificateur->notifierUtilisateur($utilisateur, $this->messageCompteMd($utilisateur));
+                    $this->addFlash('info', sprintf('Compte menues dépenses ouvert pour %s : n° %s (la personne est prévenue).', $utilisateur->getNomComplet(), $utilisateur->getNumeroCompteMd()));
                 } elseif (!$request->request->has('compteMenuesDepenses') && $utilisateur->hasCompteMenuesDepenses()) {
                     $utilisateur->fermerCompteMenuesDepenses();
                 }
@@ -243,11 +236,15 @@ class UtilisateurController extends AbstractController
         return $this->render('utilisateur/modifier.html.twig', [
             'u' => $utilisateur,
             'departements' => $departements->findBy([], ['nom' => 'ASC']),
-            'responsables' => $utilisateurs->findResponsables(),
             'roles' => Utilisateur::ROLES,
             'erreurs' => $erreurs,
             'motDePasseSuggere' => $this->motDePasseProvisoire(),
         ]);
+    }
+
+    private function messageCompteMd(Utilisateur $utilisateur): string
+    {
+        return sprintf('Votre compte menues dépenses est ouvert. Numéro de compte : %s.', $utilisateur->getNumeroCompteMd());
     }
 
     private function motDePasseProvisoire(): string

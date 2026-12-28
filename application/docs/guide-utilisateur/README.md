@@ -219,7 +219,9 @@ Menu **Administration**.
 
 À retenir :
 
-- Le **N+1 d'un collaborateur** est le chef de son département. Le N+1 d'un chef se choisit dans sa fiche (par exemple la DG).
+- Le **chef du département** est seulement proposé par défaut comme validateur des FED de ses membres. **Tout utilisateur peut signer et valider une FED, sauf la sienne.** Un chef n'a pas de N+1 : pour ses propres FED, il choisit le validateur dans la liste.
+- **Nouveau compte avec compte menues dépenses** : le numéro est attribué automatiquement, affiché sur la page des identifiants et envoyé à la personne (notification et e-mail). Pareil quand vous ouvrez un compte menues dépenses depuis la fiche d'un utilisateur.
+- Les chefs de département se désignent uniquement dans **Administration › Départements**.
 - Changer le chef d'un département transmet automatiquement au nouveau chef les FED qui attendaient l'ancien.
 - **Désactiver** un compte (licenciement, fin de contrat) : si des FED attendaient sa validation, leurs demandeurs sont prévenus et choisissent un autre validateur.
 - Un compte **désactivé** ne peut plus se connecter ; ses anciennes signatures restent valables.

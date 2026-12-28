@@ -13,12 +13,15 @@
     <div class="card sans-survol signature-carte">
         <div class="alert alert-warning">
             <b>Notez ces identifiants maintenant : le mot de passe ne sera plus jamais affiché.</b>
-            <p>Transmettez-les à la personne. À sa première connexion, elle devra choisir son propre mot de passe, puis enregistrer sa signature.</p>
+            <p>Transmettez-les à la personne{{ u.compteMenuesDepenses ? ' (le numéro de compte menues dépenses lui est aussi envoyé par notification)' }}. À sa première connexion, elle devra choisir son propre mot de passe, puis enregistrer sa signature.</p>
         </div>
         <div class="kv">
             <div><span>Adresse de connexion</span><b>{{ url('connexion') }}</b></div>
             <div><span>E-mail</span><b>{{ u.email }}</b></div>
             <div><span>Mot de passe provisoire</span><b class="ref" style="font-size:16px">{{ motDePasse }}</b></div>
+            {% if u.compteMenuesDepenses %}
+                <div><span>N° de compte menues dépenses</span><b class="ref" style="font-size:16px">{{ u.numeroCompteMd }}</b></div>
+            {% endif %}
         </div>
         <div class="groupe-boutons">
             <a href="{{ path('utilisateurs') }}" class="btn btn-primary">Retour à la liste</a>

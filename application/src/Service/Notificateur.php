@@ -30,6 +30,12 @@ class Notificateur
         }
     }
 
+    public function notifierUtilisateur(Utilisateur $destinataire, string $message): void
+    {
+        $this->em->persist(new Notification($destinataire, null, $message));
+        $this->courriel->envoyer($destinataire, $message);
+    }
+
     public function notifierAdministrateurs(string $message): void
     {
         foreach ($this->utilisateurs->findBy(['role' => 'ROLE_ADMIN', 'actif' => true]) as $administrateur) {

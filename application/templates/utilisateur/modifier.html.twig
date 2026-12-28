@@ -41,21 +41,9 @@
                 {% if erreurs.departement is defined %}<span class="erreur">{{ erreurs.departement }}</span>{% endif %}
             </div>
             <div class="champ">
-                {% if u.estResponsable %}
-                    <label for="n1">N+1 du responsable</label>
-                    <select class="input" id="n1" name="n1">
-                        <option value="">Aucun</option>
-                        {% for r in responsables|filter(r => r != u) %}
-                            <option value="{{ r.id }}" {{ u.n1 == r ? 'selected' }}>{{ r.nomComplet }} – {{ r.fonction }} ({{ r.departement }})</option>
-                        {% endfor %}
-                    </select>
-                    <span class="aide">{{ u.prenom }} est responsable de son département : choisissez qui signe ses propres FED (par exemple la Direction Générale).</span>
-                    {% if erreurs.n1 is defined %}<span class="erreur">{{ erreurs.n1 }}</span>{% endif %}
-                {% else %}
-                    <span class="partie-libelle">N+1</span>
-                    <b>{{ u.n1 ? u.n1.nomComplet ~ ' (responsable du département)' : 'Aucun : le département n\'a pas de responsable' }}</b>
-                    <span class="aide">Le N+1 est le responsable du département. Il se change dans Administration › Départements.</span>
-                {% endif %}
+                <span class="partie-libelle">N+1 proposé par défaut</span>
+                <b>{{ u.estResponsable ? 'Aucun : ' ~ u.prenom ~ ' est le chef de son département' : (u.n1 ? u.n1.nomComplet ~ ' (chef du département)' : 'Aucun : le département n\'a pas de chef') }}</b>
+                <span class="aide">Le chef du département est seulement proposé : chacun choisit librement le validateur de sa FED (n'importe quel utilisateur, sauf soi-même).</span>
             </div>
         </div>
 

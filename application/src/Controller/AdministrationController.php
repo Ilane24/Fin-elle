@@ -85,9 +85,6 @@ class AdministrationController extends AbstractController
             if ($reattribuees > 0) {
                 $message .= sprintf(' %d FED en attente transmise(s) au nouveau N+1.', $reattribuees);
             }
-            if ($responsable && $responsable->getN1() === null) {
-                $message .= sprintf(' Indiquez maintenant le N+1 de %s (par exemple la Direction Générale) dans sa fiche utilisateur.', $responsable->getNomComplet());
-            }
             $this->addFlash('success', $message);
         }
 

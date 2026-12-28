@@ -106,6 +106,7 @@ class PagesTest extends WebTestCase
     public function testCinqEchecsDeConnexionBloquentLeCompte(): void
     {
         $client = static::createClient();
+        self::getContainer()->get('cache.rate_limiter')->clear();
         for ($i = 0; $i < 6; ++$i) {
             $crawler = $client->request('GET', '/connexion');
             $client->submit($crawler->selectButton('Se connecter')->form(['email' => 'paul.yao@cofinacorp.com', 'motDePasse' => 'mauvais'.$i]));
@@ -154,6 +155,7 @@ class PagesTest extends WebTestCase
     public function testUneInjectionSqlALaConnexionEchoue(): void
     {
         $client = static::createClient();
+        self::getContainer()->get('cache.rate_limiter')->clear();
         $crawler = $client->request('GET', '/connexion');
         $client->submit($crawler->selectButton('Se connecter')->form(['email' => "admin@cofinacorp.com' OR '1'='1' -- ", 'motDePasse' => "' OR '1'='1"]));
         $client->followRedirect();
@@ -166,5 +168,30 @@ class PagesTest extends WebTestCase
         $client->request('GET', '/connexion');
         self::assertResponseHeaderSame('X-Frame-Options', 'DENY');
         self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function testLAdminCreeUnCompteAvecCompteMenuesDepensesEtLeNumeroEstCommunique(): void
+    {
+        $client = static::createClient();
+        $this->connecter($client, 'mireille.gbagbo');
+        $crawler = $client->request('GET', '/utilisateurs/nouveau');
+        self::assertSelectorNotExists('select[name="n1"]', 'Plus de « N+1 du chef de département ».');
+        self::assertSelectorNotExists('input[name="responsable"]');
+        self::assertSelectorTextNotContains('#departement', 'responsable');
+
+        $formulaire = $crawler->selectButton('Créer le compte')->form([
+            'prenom' => 'Jean', 'nom' => 'Test', 'email' => 'jean.test@cofinacorp.com', 'fonction' => 'Chargé de clientèle',
+            'role' => 'ROLE_DEMANDEUR', 'departement' => (string) $crawler->filter('#departement option')->eq(1)->attr('value'),
+            'motDePasse' => 'Bienvenue2026',
+        ]);
+        $formulaire['compteMenuesDepenses']->tick();
+        $client->submit($formulaire);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.kv', 'N° de compte menues dépenses');
+
+        $jean = self::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => 'jean.test@cofinacorp.com']);
+        self::assertNotNull($jean->getNumeroCompteMd());
+        $notification = self::getContainer()->get(\App\Repository\NotificationRepository::class)->findOneBy(['destinataire' => $jean]);
+        self::assertStringContainsString($jean->getNumeroCompteMd(), $notification->message);
     }
 }

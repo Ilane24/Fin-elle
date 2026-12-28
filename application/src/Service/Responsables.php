@@ -19,9 +19,6 @@ class Responsables
     public function designer(Departement $departement, ?Utilisateur $responsable, Utilisateur $administrateur): int
     {
         $ancien = $departement->getResponsable();
-        if ($ancien && $ancien !== $responsable) {
-            $ancien->setN1DuResponsable(null);
-        }
         if ($responsable && $responsable->getRole() === 'ROLE_DEMANDEUR') {
             $responsable->setRole('ROLE_MANAGER');
         }

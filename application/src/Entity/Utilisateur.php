@@ -51,9 +51,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\JoinColumn(nullable: false)]
     private ?Departement $departement = null;
 
-    #[ORM\ManyToOne]
-    #[ORM\JoinColumn(onDelete: 'SET NULL')]
-    private ?Utilisateur $n1 = null;
 
     #[ORM\Column]
     private bool $compteMenuesDepenses = false;
@@ -223,22 +220,10 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function getN1(): ?Utilisateur
     {
         if ($this->estResponsable()) {
-            return $this->n1;
+            return null;
         }
 
         return $this->departement?->getResponsable();
-    }
-
-    public function getN1DuResponsable(): ?Utilisateur
-    {
-        return $this->n1;
-    }
-
-    public function setN1DuResponsable(?Utilisateur $n1): static
-    {
-        $this->n1 = $n1;
-
-        return $this;
     }
 
     public function estResponsable(): bool

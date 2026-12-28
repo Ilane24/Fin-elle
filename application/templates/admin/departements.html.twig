@@ -6,7 +6,7 @@
     <div class="page-head">
         <div>
             <h1>Départements</h1>
-            <p class="muted">Chaque département a un responsable : c'est le N+1 de tous ses membres, qui signe leurs FED.</p>
+            <p class="muted">Chaque département a un responsable : il est proposé par défaut comme validateur des FED de ses membres. Tout utilisateur peut toutefois être choisi comme validateur.</p>
         </div>
     </div>
 
@@ -19,7 +19,7 @@
 
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Département</th><th>Responsable (N+1 du département)</th><th>N+1 du responsable</th><th class="num">Membres</th><th></th></tr></thead>
+            <thead><tr><th>Département</th><th>Responsable (N+1 proposé par défaut)</th><th class="num">Membres</th><th></th></tr></thead>
             <tbody>
             {% for dep in departements %}
                 <tr>
@@ -32,12 +32,6 @@
                             {% endfor %}
                         </select>
                         {% if not dep.responsable %}<span><span class="badge b-warning">À désigner</span></span>{% endif %}
-                    </td>
-                    <td>
-                        {% if dep.responsable %}
-                            {{ dep.responsable.n1 ? dep.responsable.n1.nomComplet : '—' }}
-                            <a href="{{ path('utilisateur_modifier', {id: dep.responsable.id}) }}" class="petit">modifier</a>
-                        {% else %}—{% endif %}
                     </td>
                     <td class="num">{{ membres[dep.id]|length }}</td>
                     <td>
